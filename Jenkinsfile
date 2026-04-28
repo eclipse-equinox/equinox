@@ -16,6 +16,7 @@
 def runOnNativeBuildAgent(String platform, Closure body) {
 	def final nativeBuildStageName = 'Perform native launcher build'
 	// Use x86 agent for aarch64 build to ensure that the baseline macOS SDK (the oldest) is used consistently for all binary builds
+	// Ensure the JDK installation at the agent considers the deviating CPU arch
 	if (platform == 'cocoa.macosx.aarch64') {
 		platform = 'cocoa.macosx.x86_64'
 	}
@@ -38,7 +39,7 @@ def runOnNativeBuildAgent(String platform, Closure body) {
 
 /** Returns the download URL of the JDK against whose C headers (in the 'include/' folder) and native libraries the natives are compiled.*/
 def getNativeJdkUrl(String os, String arch) { // To update the used JDK version update the URL template below
-	return "https://download.eclipse.org/justj/jres/25/downloads/20260826_0616/org.eclipse.justj.openjdk.hotspot.jre.minimal.stripped-25.0.4.1-${os}-${arch}.tar.gz"
+	return "https://download.eclipse.org/justj/jres/25/downloads/20261124_0953/org.eclipse.justj.openjdk.hotspot.jre.full.stripped-25.0.5.1-${os}-${arch}.tar.gz"
 }
 
 def isOnMainIshBranch() {
@@ -53,7 +54,10 @@ def buildCurrentLauncherTag() {
 	return 'LBv' + getLauncherVersion('maj_ver') + '-' + getLauncherVersion('min_ver')
 }
 
-LAUNCHER_SOURCES_PATH = 'features/org.eclipse.equinox.executable.feature/library'
+@groovy.transform.Field
+def LAUNCHER_PROJECT_PATH = 'features/org.eclipse.equinox.executable.feature'
+@groovy.transform.Field
+def LAUNCHER_SOURCES_PATH = "${LAUNCHER_PROJECT_PATH}/library"
 
 def getLauncherVersion(String segmentName) {
 	return sh(script: "grep '${segmentName}=' ${WORKSPACE}/equinox/${LAUNCHER_SOURCES_PATH}/make_version.mak |cut -d= -f2", returnStdout: true).trim()
@@ -125,11 +129,11 @@ pipeline {
 						echo "Natives changed since tag '${latestTag}': ${BUILD_NATIVES}, commons changed: ${commonNativesChanged}"
 						if (BUILD_NATIVES) {
 							// Increment versions if any OS changed and write new tags for changed OS
-							dir("${LAUNCHER_SOURCES_PATH}") {
+							dir("${LAUNCHER_PROJECT_PATH}") {
 								def newVersion = getLauncherVersion('min_ver').toInteger() + 1
-								sh "sed -i -e 's/min_ver=.*/min_ver=${newVersion}/' make_version.mak"
+								sh "sed -i -e 's/min_ver=.*/min_ver=${newVersion}/' library/make_version.mak"
 								for (ws in BUILD_NATIVES) {
-									stash name:"equinox.launcher.sources.${ws}", includes: "*,${ws}/"
+									stash name:"equinox.launcher.sources.${ws}", includes: "library/*,library/${ws}/,tools/"
 								}
 							}
 							def newLauncherTag = buildCurrentLauncherTag()
@@ -172,27 +176,22 @@ pipeline {
 									echo "Skip native build for platform ${PLATFORM}"
 									return;
 								}
-								dir("jdk-download-${os}.${arch}") {
-									// Fetch the JDK, which provides the C header files and shared native libraries against which the native code is built.
-									sh "curl ${getNativeJdkUrl(os, arch)} | tar -xzf - include/ lib/"
-									stash name:"jdk.resources.${os}.${arch}", includes: "include/,lib/"
-									deleteDir()
-								}
 								runOnNativeBuildAgent("${PLATFORM}") {
 									cleanWs() // workspace not cleaned by default
 									echo "Build launcher binaries for OS: ${os}, ARCH: ${arch}"
 									unstash "equinox.launcher.sources.${ws}"
-									dir('jdk.resources') {
-										unstash "jdk.resources.${os}.${arch}"
+									def javaHome;
+									dir("jdk-${os}.${arch}") {
+										// JDK to run the build script and which provides the C header files and shared native libraries against which the native code is built.
+										def jdkArch = (os == 'macosx') ? 'x86_64' : arch; // For macOS the x86 agent builts aarch64 artifacts. See agent selection at the top.
+										runScript("curl ${getNativeJdkUrl(os, jdkArch)} | tar -xzf -")
+										javaHome = pwd()
 									}
-									withEnv(["JAVA_HOME=${WORKSPACE}/jdk.resources", "EXE_OUTPUT_DIR=${WORKSPACE}/libs", "LIB_OUTPUT_DIR=${WORKSPACE}/libs"]) {
-										dir(ws) {
-											if (isUnix()) {
-												sh "sh build.sh -ws ${ws} -os ${os} -arch ${arch} checklibs install"
-											} else {
-												bat "cmd /c build.bat -ws ${ws} -os ${os} -arch ${arch} install"
-											}
-										}
+									withEnv(["PATH+EQUINOX_JDK=${javaHome}/bin", "EXE_OUTPUT_DIR=${WORKSPACE}/libs", "LIB_OUTPUT_DIR=${WORKSPACE}/libs"]) {
+										runScript("""
+											java --version
+											java tools/build.java -ws ${ws} -os ${os} -arch ${arch} ${ os == 'linux' ? 'checklibs ' : '' }install
+										""")
 									}
 									dir('libs') {
 										stash "equinox.binaries.${PLATFORM}"
@@ -359,5 +358,13 @@ pipeline {
 				}
 			}
 		}
+	}
+}
+
+def runScript(String scriptText) {
+	if (isUnix()) {
+		sh(scriptText)
+	} else {
+		bat (scriptText)
 	}
 }

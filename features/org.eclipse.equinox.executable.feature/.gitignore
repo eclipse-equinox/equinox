@@ -1,0 +1,10 @@
+/java-bin
+/library/*/*.o
+/library/*/eclipse
+/library/*/*.exe
+/library/*/*.obj
+/library/*/*.res
+/library/*/eclipse_*.so
+/library/*/eclipse_*.dll
+/library/*/eclipse_*.exp
+/library/*/eclipse_*.lib
