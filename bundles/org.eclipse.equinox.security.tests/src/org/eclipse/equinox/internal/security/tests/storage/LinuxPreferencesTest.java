@@ -13,11 +13,24 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assume.assumeTrue;
 
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.eclipse.core.tests.harness.FileSystemHelper;
 import org.eclipse.equinox.internal.security.storage.PasswordProviderSelector;
+import org.eclipse.equinox.security.storage.ISecurePreferences;
+import org.junit.After;
 import org.junit.Before;
+import org.junit.Test;
 
 /**
  * Uses linux module
@@ -51,5 +64,76 @@ public class LinuxPreferencesTest extends SecurePreferencesTest {
 	protected Map<String, Object> getOptions() {
 		// Don't specify default password when testing specific password provider
 		return getOptions(null);
+	}
+
+	/** Where the location tests create their storages and links. */
+	private Path dir;
+
+	@After
+	public void deleteDir() throws IOException {
+		if (dir == null || !Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
+			return;
+		}
+		// deletes symbolic links, not what they point to
+		try (Stream<Path> paths = Files.walk(dir)) {
+			for (Path each : paths.sorted(Comparator.reverseOrder()).toList()) {
+				Files.delete(each);
+			}
+		}
+	}
+
+	private Path dir() throws IOException {
+		if (dir == null) {
+			dir = FileSystemHelper.getTempDir().toFile().toPath().resolve("linux_location_test");
+			deleteDir();
+			Files.createDirectories(dir);
+		}
+		return dir;
+	}
+
+	/**
+	 * @param path relative to {@link #dir()}, taken as is
+	 * @return the location as a URL that is not escaped, which the secure storage
+	 *         expects
+	 */
+	@SuppressWarnings("deprecation")
+	private URL location(String path) throws IOException {
+		return new File(dir().toFile(), path).toURL();
+	}
+
+	private void write(URL location, String value) throws Exception {
+		ISecurePreferences preferences = newPreferences(location, getOptions());
+		preferences.put("key", value, true);
+		preferences.flush();
+		closePreferences(preferences);
+	}
+
+	private void assertValue(String expected, URL location) throws Exception {
+		ISecurePreferences preferences = newPreferences(location, getOptions());
+		assertEquals(location.toString(), expected, preferences.get("key", null));
+		closePreferences(preferences);
+	}
+
+	/**
+	 * Creating a storage at one location must not replace the master password of
+	 * a storage at another location.
+	 */
+	@Test
+	public void testMasterPasswordPerLocation() throws Exception {
+		write(location("first"), "first");
+		write(location("second"), "second"); // generates a new master password
+		assertValue("first", location("first"));
+	}
+
+	/**
+	 * A storage reached through a symbolic link is the same storage and finds the
+	 * master password it was created with.
+	 */
+	@Test
+	public void testMasterPasswordThroughSymbolicLink() throws Exception {
+		Files.createDirectories(dir().resolve("real"));
+		Files.createSymbolicLink(dir().resolve("alias"), dir().resolve("real"));
+		write(location("real/storage"), "value");
+		assertValue("value", location("alias/storage"));
 	}
 }
