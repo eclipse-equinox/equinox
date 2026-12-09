@@ -46,6 +46,12 @@ final class SecretSchema {
 
 	private static final long NAME_OFFSET = LAYOUT.byteOffset(PathElement.groupElement("name")); //$NON-NLS-1$
 	private static final long FLAGS_OFFSET = LAYOUT.byteOffset(PathElement.groupElement("flags")); //$NON-NLS-1$
+	private static final long ATTRIBUTES_OFFSET = LAYOUT.byteOffset(PathElement.groupElement("attributes")); //$NON-NLS-1$
+	private static final long ATTRIBUTE_NAME_OFFSET = ATTRIBUTE_LAYOUT.byteOffset(PathElement.groupElement("name")); //$NON-NLS-1$
+	private static final long ATTRIBUTE_TYPE_OFFSET = ATTRIBUTE_LAYOUT.byteOffset(PathElement.groupElement("type")); //$NON-NLS-1$
+
+	/** {@code SECRET_SCHEMA_ATTRIBUTE_STRING} */
+	private static final int ATTRIBUTE_TYPE_STRING = 0;
 
 	private final MemorySegment segment;
 
@@ -53,13 +59,23 @@ final class SecretSchema {
 	 * Allocates the schema in {@code arena}, which must stay reachable for as long
 	 * as the schema is passed to libsecret.
 	 * <p>
-	 * The inline attribute array is left zeroed: this schema declares no
-	 * attributes, and libsecret stops at the first entry with a {@code NULL} name.
+	 * The remaining entries of the inline attribute array are left zeroed, as
+	 * libsecret stops at the first entry with a {@code NULL} name.
+	 *
+	 * @param attributeNames names of the string attributes the schema declares
 	 */
-	SecretSchema(Arena arena, String name, int flags) {
+	SecretSchema(Arena arena, String name, int flags, String... attributeNames) {
+		if (attributeNames.length >= MAX_ATTRIBUTES) {
+			throw new IllegalArgumentException("Too many attributes: " + attributeNames.length); //$NON-NLS-1$
+		}
 		segment = arena.allocate(LAYOUT);
 		segment.set(ValueLayout.ADDRESS, NAME_OFFSET, arena.allocateFrom(name));
 		segment.set(ValueLayout.JAVA_INT, FLAGS_OFFSET, flags);
+		for (int i = 0; i < attributeNames.length; i++) {
+			long offset = ATTRIBUTES_OFFSET + i * ATTRIBUTE_LAYOUT.byteSize();
+			segment.set(ValueLayout.ADDRESS, offset + ATTRIBUTE_NAME_OFFSET, arena.allocateFrom(attributeNames[i]));
+			segment.set(ValueLayout.JAVA_INT, offset + ATTRIBUTE_TYPE_OFFSET, ATTRIBUTE_TYPE_STRING);
+		}
 	}
 
 	/** The native {@code SecretSchema *} to hand to libsecret. */
