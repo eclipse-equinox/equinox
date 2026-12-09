@@ -24,9 +24,9 @@ import java.lang.invoke.MethodHandle;
  * The libsecret entry points needed by {@link LinuxPasswordProvider}.
  * <p>
  * {@code secret_password_lookup_sync} and {@code secret_password_store_sync} are
- * variadic: the descriptors below declare the fixed parameters plus the single
- * trailing {@code NULL} that terminates the (empty) attribute list, and mark
- * where the variadic part starts.
+ * variadic: the descriptors below declare the fixed parameters plus the
+ * attribute list, either empty or holding one name/value pair, with the trailing
+ * {@code NULL} that terminates it, and mark where the variadic part starts.
  */
 final class LibSecret {
 
@@ -39,7 +39,9 @@ final class LibSecret {
 	private final MethodHandle collectionGetLockedHandle;
 	private final MethodHandle serviceUnlockSyncHandle;
 	private final MethodHandle passwordLookupSyncHandle;
+	private final MethodHandle passwordLookupSyncAttributeHandle;
 	private final MethodHandle passwordStoreSyncHandle;
+	private final MethodHandle passwordStoreSyncAttributeHandle;
 	private final MethodHandle passwordFreeHandle;
 
 	/**
@@ -70,11 +72,22 @@ final class LibSecret {
 				FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
 						ValueLayout.ADDRESS, ValueLayout.ADDRESS),
 				Linker.Option.firstVariadicArg(3));
+		// same, with one name/value attribute pair before the NULL
+		passwordLookupSyncAttributeHandle = Foreign.downcall(library, "secret_password_lookup_sync", //$NON-NLS-1$
+				FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+						ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
+				Linker.Option.firstVariadicArg(3));
 		// (schema, collection, label, password, cancellable, error, ...) - 6 fixed
 		passwordStoreSyncHandle = Foreign.downcall(library, "secret_password_store_sync", //$NON-NLS-1$
 				FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
 						ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
 						ValueLayout.ADDRESS),
+				Linker.Option.firstVariadicArg(6));
+		// same, with one name/value attribute pair before the NULL
+		passwordStoreSyncAttributeHandle = Foreign.downcall(library, "secret_password_store_sync", //$NON-NLS-1$
+				FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+						ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+						ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS),
 				Linker.Option.firstVariadicArg(6));
 		passwordFreeHandle = Foreign.downcall(library, "secret_password_free", //$NON-NLS-1$
 				FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
@@ -136,6 +149,20 @@ final class LibSecret {
 	}
 
 	/**
+	 * {@code gchar *secret_password_lookup_sync(const SecretSchema *, GCancellable *, GError **, ...)}
+	 * called with a single attribute name/value pair.
+	 */
+	MemorySegment passwordLookupSync(MemorySegment schema, MemorySegment cancellable, MemorySegment error,
+			MemorySegment attributeName, MemorySegment attributeValue) {
+		try {
+			return (MemorySegment) passwordLookupSyncAttributeHandle.invokeExact(schema, cancellable, error,
+					attributeName, attributeValue, MemorySegment.NULL);
+		} catch (Throwable t) {
+			throw Foreign.callFailed("secret_password_lookup_sync", t); //$NON-NLS-1$
+		}
+	}
+
+	/**
 	 * {@code void secret_password_free(gchar *)}, which clears the memory before
 	 * releasing it. Must be called on every string returned by
 	 * {@link #passwordLookupSync}.
@@ -157,6 +184,21 @@ final class LibSecret {
 		try {
 			return (int) passwordStoreSyncHandle.invokeExact(schema, collection, label, password, cancellable, error,
 					MemorySegment.NULL) != 0;
+		} catch (Throwable t) {
+			throw Foreign.callFailed("secret_password_store_sync", t); //$NON-NLS-1$
+		}
+	}
+
+	/**
+	 * {@code gboolean secret_password_store_sync(const SecretSchema *, const gchar *collection, const gchar *label, const gchar *password, GCancellable *, GError **, ...)}
+	 * called with a single attribute name/value pair.
+	 */
+	boolean passwordStoreSync(MemorySegment schema, MemorySegment collection, MemorySegment label,
+			MemorySegment password, MemorySegment cancellable, MemorySegment error, MemorySegment attributeName,
+			MemorySegment attributeValue) {
+		try {
+			return (int) passwordStoreSyncAttributeHandle.invokeExact(schema, collection, label, password, cancellable,
+					error, attributeName, attributeValue, MemorySegment.NULL) != 0;
 		} catch (Throwable t) {
 			throw Foreign.callFailed("secret_password_store_sync", t); //$NON-NLS-1$
 		}
