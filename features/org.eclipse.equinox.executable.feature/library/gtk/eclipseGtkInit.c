@@ -15,6 +15,8 @@
 #include "eclipseGtk.h"
 #include "eclipseCommon.h"
 #include <dlfcn.h>
+#include <elf.h>
+#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -124,12 +126,95 @@ static int loadGtkSymbols( void * library, FN_TABLE * table) {
 	return 0;
 }
 
+/* Reads the ELF header of path up to and including e_machine. Returns 0 on success. */
+static int readElfHeader(const char *path, unsigned char header[EI_NIDENT + 4]) {
+	FILE *file = fopen(path, "rb");
+	if (file == NULL) return -1;
+	size_t count = fread(header, 1, EI_NIDENT + 4, file);
+	fclose(file);
+	if (count != EI_NIDENT + 4 || memcmp(header, ELFMAG, SELFMAG) != 0) return -1;
+	return 0;
+}
+
+/* Returns whether path is a 64-bit library with the byte order and machine of the ELF header self. */
+static int isCompatible(const char *path, const unsigned char *self) {
+	unsigned char header[EI_NIDENT + 4];
+	if (readElfHeader(path, header) != 0) return 0;
+	/* e_type (2 bytes) follows e_ident, then e_machine (2 bytes) */
+	return header[EI_CLASS] == ELFCLASS64 && header[EI_DATA] == self[EI_DATA]
+			&& header[EI_NIDENT + 2] == self[EI_NIDENT + 2] && header[EI_NIDENT + 3] == self[EI_NIDENT + 3];
+}
+
+/*
+ * Returns whether the dynamic linker finds the shared library soname in LD_LIBRARY_PATH or
+ * /etc/ld.so.cache, built as 64-bit for the architecture of this process (self is the ELF
+ * header of its executable). The library is not loaded: WebKitGTK for GTK 3 would load GTK 3.
+ */
+static int isLibraryInstalled(const char *soname, const unsigned char *self) {
+	char path[4096];
+	const char *libraryPath = getenv("LD_LIBRARY_PATH");
+	if (libraryPath != NULL) {
+		const char *dir = libraryPath;
+		while (*dir != '\0') {
+			size_t length = strcspn(dir, ":");
+			if (length > 0 && snprintf(path, sizeof(path), "%.*s/%s", (int) length, dir, soname) < (int) sizeof(path)
+					&& isCompatible(path, self)) {
+				return 1;
+			}
+			dir += length;
+			if (*dir == ':') dir++;
+		}
+	}
+
+	/* The cache lists the full path of each library, 32-bit ones too */
+	int found = 0;
+	FILE *file = fopen("/etc/ld.so.cache", "rb");
+	if (file == NULL) return 0;
+	char *cache = NULL;
+	long size = 0;
+	if (fseek(file, 0, SEEK_END) == 0 && (size = ftell(file)) > 0 && fseek(file, 0, SEEK_SET) == 0
+			&& (cache = malloc(size)) != NULL && fread(cache, 1, size, file) == (size_t) size) {
+		size_t nameLength = strlen(soname) + 2;
+		char name[256];
+		if (snprintf(name, sizeof(name), "/%s", soname) < (int) sizeof(name)) {
+			/* name followed by its terminating '\0', as in the cache */
+			for (long end = 0; !found && end + (long) nameLength <= size; end++) {
+				if (memcmp(cache + end, name, nameLength) != 0) continue;
+				long start = end;
+				while (start > 0 && cache[start - 1] != '\0') start--;
+				char *slash = memchr(cache + start, '/', end - start + 1);
+				found = isCompatible(slash, self);
+			}
+		}
+	}
+	free(cache);
+	fclose(file);
+	return found;
+}
+
+/*
+ * Returns whether WebKitGTK is installed only for GTK 4, e.g. on GNOME 52, which no longer
+ * has WebKitGTK for GTK 3. SWT then uses GTK 4 so that the Browser works, and the splash
+ * screen has to use GTK 4 as well.
+ */
+static int isWebKitOnlyForGtk4() {
+	unsigned char self[EI_NIDENT + 4];
+	if (readElfHeader("/proc/self/exe", self) != 0) return 0;
+	return !isLibraryInstalled("libwebkit2gtk-4.1.so.0", self) && !isLibraryInstalled("libwebkit2gtk-4.0.so.37", self)
+			&& isLibraryInstalled("libwebkitgtk-6.0.so.4", self);
+}
+
 int loadGtk() {
 #define DLFLAGS RTLD_LAZY
 
 	void *gioLib = NULL, *glibLib = NULL, *gdkLib = NULL, *gtkLib = NULL, *objLib = NULL, *pixLib = NULL;
 	
 	char *gtk4 = getenv("SWT_GTK4");
+	if (gtk4 == NULL && isWebKitOnlyForGtk4()) {
+		/* The same choice as SWT makes without SWT_GTK4 */
+		setenv("SWT_GTK4", "1", 1);
+		gtk4 = "1";
+	}
 	if (gtk4 != NULL && strcmp(gtk4,"1") == 0) {
 		gdkLib = dlopen(GDK4_LIB, DLFLAGS);
 		gtkLib = dlopen(GTK4_LIB, DLFLAGS);
