@@ -45,7 +45,6 @@ static FN_TABLE gtkFunctions[] = {
 	FN_TABLE_ENTRY(gtk_init_with_args, 0),
 	FN_TABLE_ENTRY(gtk_message_dialog_new, 1),
 	FN_TABLE_ENTRY(gtk_widget_destroy, 0),
-	FN_TABLE_ENTRY(gtk_widget_destroyed, 0),
 	FN_TABLE_ENTRY(gtk_widget_show_all, 0),
 	FN_TABLE_ENTRY(gtk_window_new, 1),
 	FN_TABLE_ENTRY(gtk_window_present, 0),
