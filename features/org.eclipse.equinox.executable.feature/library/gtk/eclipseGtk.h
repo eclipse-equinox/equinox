@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2025 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -49,9 +49,14 @@ struct GTK_PTRS {
 	void		(*gtk_text_view_set_editable)	(GtkTextView*, gboolean);
 	GtkWidget*	(*gtk_dialog_get_content_area)	(GtkDialog *);
 	void		(*gtk_box_pack_start)		(GtkBox*, GtkWidget*, gboolean, gboolean, guint);
+	void		(*gtk_box_append)			(GtkBox*, GtkWidget*);
+	void		(*gtk_scrolled_window_set_child)	(GtkScrolledWindow*, GtkWidget*);
+	void		(*gtk_widget_set_vexpand)	(GtkWidget*, gboolean);
+	void		(*gtk_window_destroy)		(GtkWindow*);
 
 	gulong 		(*g_signal_connect_data)	(gpointer, const gchar*, GCallback, gpointer, GClosureNotify, GConnectFlags);
 	gboolean	(*g_main_context_iteration)	(GMainContext*, gboolean);
+	gpointer	(*g_object_ref)				(gpointer);
 	void		(*g_object_unref)			(gpointer);
 	guint       (*g_timeout_add)			(guint, GSourceFunc, gpointer);
 	void		(*g_error_free)				(GError *);
