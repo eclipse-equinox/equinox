@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2025 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -63,6 +63,10 @@ static FN_TABLE gtkFunctions[] = {
 	FN_TABLE_ENTRY(gtk_text_view_set_editable, 1),
 	FN_TABLE_ENTRY(gtk_dialog_get_content_area, 1),
 	FN_TABLE_ENTRY(gtk_box_pack_start, 0),
+	FN_TABLE_ENTRY(gtk_box_append, 0),
+	FN_TABLE_ENTRY(gtk_scrolled_window_set_child, 0),
+	FN_TABLE_ENTRY(gtk_widget_set_vexpand, 0),
+	FN_TABLE_ENTRY(gtk_window_destroy, 0),
 	{ NULL, NULL }
 };
 /* functions from libgdk-3.so.0*/
@@ -98,6 +102,7 @@ static FN_TABLE pixFunctions[] = {
 static FN_TABLE gobjFunctions[] = {
 	FN_TABLE_ENTRY(g_signal_connect_data, 1),
 	FN_TABLE_ENTRY(g_main_context_iteration, 1),
+	FN_TABLE_ENTRY(g_object_ref, 1),
 	FN_TABLE_ENTRY(g_object_unref, 1),
 	FN_TABLE_ENTRY(g_timeout_add, 1),
 	FN_TABLE_ENTRY(g_error_free, 1),
