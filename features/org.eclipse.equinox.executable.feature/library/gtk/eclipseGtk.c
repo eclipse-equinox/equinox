@@ -247,6 +247,12 @@ float scaleFactor () {
 	return scaleFactor;
 }
 
+/* The splash window was destroyed, by takeDownSplash() or by SWT after it took the window over */
+static void splashDestroyed(GtkWidget *widget, gpointer data) {
+	shellHandle = NULL;
+	splashHandle = NULL;
+}
+
 /* Create and Display the Splash Window */
 int showSplash( const char* featureImage ) {
 	GtkWidget *image;
@@ -268,7 +274,6 @@ int showSplash( const char* featureImage ) {
 		shellHandle = gtk.gtk_window_new(GTK_WINDOW_TOPLEVEL);
 		gtk.gtk_window_set_type_hint((GtkWindow*)(shellHandle), 4 /*GDK_WINDOW_TYPE_HINT_SPLASHSCREEN*/);
 		gtk.gtk_window_set_position((GtkWindow*)(shellHandle), GTK_WIN_POS_CENTER);
-		gtk.g_signal_connect_data((gpointer)shellHandle, "destroy", (GCallback)(gtk.gtk_widget_destroyed), &shellHandle, NULL, 0);
 	} else {
 		void *gtkLib = dlopen(GTK4_LIB, RTLD_LAZY);
 		GtkWidget * (*func)();
@@ -279,6 +284,7 @@ int showSplash( const char* featureImage ) {
 			printf("%s\n", dlerror());
 		}
 	}
+	gtk.g_signal_connect_data((gpointer)shellHandle, "destroy", (GCallback)splashDestroyed, NULL, NULL, 0);
 	gtk.gtk_window_set_decorated((GtkWindow*)(shellHandle), FALSE);
 		
 	pixbuf = gtk.gdk_pixbuf_new_from_file(featureImage, NULL);
@@ -328,6 +334,8 @@ void takeDownSplash() {
 	if(shellHandle != 0) {
 		if (!isGtk4()) {
 			gtk.gtk_widget_destroy(shellHandle);
+		} else if (gtk.gtk_window_destroy != 0) {
+			gtk.gtk_window_destroy((GtkWindow*) shellHandle);
 		}
 		dispatchMessages();
 		splashHandle = 0;
