@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2021 Red Hat Inc. and others.
+ * Copyright (c) 2021, 2026 Red Hat Inc. and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -31,7 +31,7 @@ public class ObsoletesTest {
 
 	final private static String LINUX_BUNDLE = "org.eclipse.equinox.security.linux"; //$NON-NLS-1$
 	final private static String EXTENSION_POINT = "org.eclipse.equinox.security.secureStorage"; //$NON-NLS-1$
-	final private static String LINUX_PASSWORD_PROVIDER = "org.eclipse.equinox.security.securestorage.linuxkeystoreintegrationjna"; //$NON-NLS-1$
+	final private static String LINUX_PASSWORD_PROVIDER = "org.eclipse.equinox.security.linuxkeystoreintegrationjna"; //$NON-NLS-1$
 	final private static String CLASS_NAME = "class"; //$NON-NLS-1$
 
 	@Before
@@ -75,7 +75,7 @@ public class ObsoletesTest {
 		assertNotNull(descs);
 		assertEquals(1, descs.size());
 		PasswordProviderDescription desc = descs.get(0);
-		assertEquals("org.eclipse.equinox.security.linuxkeystoreintegrationjna", desc.getId());
+		assertEquals(LINUX_PASSWORD_PROVIDER, desc.getId());
 	}
 
 	static private boolean hasBundle(String symbolicID) {

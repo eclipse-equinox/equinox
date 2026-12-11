@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2021 Red Hat Inc. and others.
+ * Copyright (c) 2021, 2026 Red Hat Inc. and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -16,21 +16,30 @@ package org.eclipse.equinox.internal.security.tests.storage;
 import static org.junit.Assume.assumeTrue;
 
 import java.util.Map;
-import org.eclipse.equinox.internal.security.tests.SecurityTestsActivator;
+import org.eclipse.equinox.internal.security.storage.PasswordProviderSelector;
 import org.junit.Before;
-import org.osgi.framework.Bundle;
-import org.osgi.framework.BundleContext;
 
 /**
  * Uses linux module
  */
 public class LinuxPreferencesTest extends SecurePreferencesTest {
 
-	final private static String MODULE_ID = "org.eclipse.equinox.security.linux";
-
 	@Before
 	public void setUp() {
-		assumeTrue(hasBundle(MODULE_ID));
+		assumeTrue("Linux password provider is not available", isAvailable(getModuleID()));
+	}
+
+	/**
+	 * The password provider is only offered if its fragment is installed and it
+	 * can reach a secret service, as there is none e.g. on a build server without a
+	 * desktop session.
+	 */
+	private static boolean isAvailable(String moduleID) {
+		try {
+			return !PasswordProviderSelector.getInstance().findAvailableModules(moduleID.toLowerCase()).isEmpty();
+		} catch (RuntimeException | LinkageError e) {
+			return false; // e.g. libsecret is not installed
+		}
 	}
 
 	@Override
@@ -42,19 +51,5 @@ public class LinuxPreferencesTest extends SecurePreferencesTest {
 	protected Map<String, Object> getOptions() {
 		// Don't specify default password when testing specific password provider
 		return getOptions(null);
-	}
-
-	static private boolean hasBundle(String symbolicID) {
-		BundleContext context = SecurityTestsActivator.getDefault().getBundleContext();
-		Bundle[] bundles = context.getBundles();
-		for (Bundle bundle : bundles) {
-			String bundleName = bundle.getSymbolicName();
-			if (!symbolicID.equals(bundleName)) {
-				continue;
-			}
-			int bundleState = bundle.getState();
-			return (bundleState != Bundle.INSTALLED) && (bundleState != Bundle.UNINSTALLED);
-		}
-		return false;
 	}
 }
