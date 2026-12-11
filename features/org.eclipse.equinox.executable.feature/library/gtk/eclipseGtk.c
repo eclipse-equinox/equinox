@@ -25,7 +25,6 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <sys/ioctl.h>
-#include <dlfcn.h>
 
 #include <errno.h>
 #include <stdio.h>
@@ -275,14 +274,8 @@ int showSplash( const char* featureImage ) {
 		gtk.gtk_window_set_type_hint((GtkWindow*)(shellHandle), 4 /*GDK_WINDOW_TYPE_HINT_SPLASHSCREEN*/);
 		gtk.gtk_window_set_position((GtkWindow*)(shellHandle), GTK_WIN_POS_CENTER);
 	} else {
-		void *gtkLib = dlopen(GTK4_LIB, RTLD_LAZY);
-		GtkWidget * (*func)();
-		*(void**) (&func) = dlsym(gtkLib, "gtk_window_new");
-		if (dlerror() == NULL && func) {
-			shellHandle = (*func)();
-		} else {
-			printf("%s\n", dlerror());
-		}
+		/* gtk_window_new() has no parameters in GTK 4 */
+		shellHandle = ((GtkWidget* (*)(void)) gtk.gtk_window_new)();
 	}
 	gtk.g_signal_connect_data((gpointer)shellHandle, "destroy", (GCallback)splashDestroyed, NULL, NULL, 0);
 	gtk.gtk_window_set_decorated((GtkWindow*)(shellHandle), FALSE);
