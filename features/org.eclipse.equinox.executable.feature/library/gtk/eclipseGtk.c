@@ -286,6 +286,8 @@ int showSplash( const char* featureImage ) {
 	}
 	gtk.g_signal_connect_data((gpointer)shellHandle, "destroy", (GCallback)splashDestroyed, NULL, NULL, 0);
 	gtk.gtk_window_set_decorated((GtkWindow*)(shellHandle), FALSE);
+	/* Fixed size splash, keeps tiling Wayland compositors from stretching it */
+	gtk.gtk_window_set_resizable((GtkWindow*)(shellHandle), FALSE);
 		
 	pixbuf = gtk.gdk_pixbuf_new_from_file(featureImage, NULL);
 	width = gtk.gdk_pixbuf_get_width(pixbuf);
