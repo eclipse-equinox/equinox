@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2018 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -13,12 +13,12 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.*;
 import javax.crypto.spec.PBEKeySpec;
-import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.tests.harness.FileSystemHelper;
 import org.eclipse.equinox.internal.security.storage.*;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
@@ -90,10 +90,18 @@ public class StorageAbstractTest {
 	/**
 	 * Might consider switching to configuration location.
 	 */
-	@SuppressWarnings("deprecation")
 	protected URL getStorageLocation() throws MalformedURLException {
-		IPath tempDir = FileSystemHelper.getTempDir();
-		tempDir = tempDir.append(defaultFileName);
-		return tempDir.toFile().toURL();
+		return getStorageLocation(defaultFileName);
+	}
+
+	/**
+	 * @param fileName the path of the storage file relative to the temp
+	 *                 directory, taken as is, without resolving <code>..</code>
+	 * @return its location as a URL that is not escaped, which the secure storage
+	 *         expects
+	 */
+	@SuppressWarnings("deprecation")
+	protected URL getStorageLocation(String fileName) throws MalformedURLException {
+		return new File(FileSystemHelper.getTempDir().toFile(), fileName).toURL();
 	}
 }
