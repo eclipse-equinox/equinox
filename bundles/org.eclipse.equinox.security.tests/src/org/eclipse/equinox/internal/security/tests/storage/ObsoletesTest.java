@@ -13,8 +13,10 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assumptions.abort;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.util.List;
 import org.eclipse.core.runtime.*;
@@ -22,8 +24,8 @@ import org.eclipse.equinox.internal.security.storage.friends.InternalExchangeUti
 import org.eclipse.equinox.internal.security.storage.friends.PasswordProviderDescription;
 import org.eclipse.equinox.internal.security.storage.provider.IValidatingPasswordProvider;
 import org.eclipse.equinox.internal.security.tests.SecurityTestsActivator;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 
@@ -34,9 +36,9 @@ public class ObsoletesTest {
 	final private static String LINUX_PASSWORD_PROVIDER = "org.eclipse.equinox.security.linuxkeystoreintegrationjna"; //$NON-NLS-1$
 	final private static String CLASS_NAME = "class"; //$NON-NLS-1$
 
-	@Before
+	@BeforeEach
 	public void setUp() {
-		org.junit.Assume.assumeTrue(hasBundle(LINUX_BUNDLE));
+		assumeTrue(hasBundle(LINUX_BUNDLE));
 		IExtensionRegistry registry = RegistryFactory.getRegistry();
 		IExtensionPoint point = registry.getExtensionPoint(EXTENSION_POINT);
 		IExtension[] extensions = point.getExtensions();
@@ -52,19 +54,19 @@ public class ObsoletesTest {
 				break;
 			}
 		}
-		org.junit.Assume.assumeTrue(linuxExtension != null);
+		assumeTrue(linuxExtension != null);
 		IConfigurationElement[] elements = linuxExtension.getConfigurationElements();
-		org.junit.Assume.assumeTrue(elements.length > 0);
+		assumeTrue(elements.length > 0);
 		IConfigurationElement element = elements[0]; // only one module is allowed per extension
 		Object clazz;
 		try {
 			clazz = element.createExecutableExtension(CLASS_NAME);
 			// Bug 537833 - on some Linux systems, the password provider does not work (e.g.
 			// Linux KDE)
-			org.junit.Assume.assumeTrue(
+			assumeTrue(
 					clazz instanceof IValidatingPasswordProvider && ((IValidatingPasswordProvider) clazz).isValid());
 		} catch (CoreException e) {
-			org.junit.Assume.assumeNoException(e);
+			abort("Linux password provider cannot be created: " + e);
 		}
 	}
 

@@ -16,18 +16,17 @@
 package org.eclipse.equinox.security.tests;
 
 import org.eclipse.equinox.internal.security.tests.storage.*;
-import org.junit.runner.RunWith;
-import org.junit.runners.Suite;
-import org.junit.runners.Suite.SuiteClasses;
+import org.junit.platform.suite.api.SelectClasses;
+import org.junit.platform.suite.api.Suite;
 
 /**
  * As tests use registry listeners, UI listeners might cause tests to time out
  * and fail. As such this tests should be run in a headless mode.
  */
-@RunWith(Suite.class)
-@SuiteClasses({ Base64Test.class, DetectPBECiphersTest.class, SlashEncodeTest.class, DefaultPreferencesTest.class,
+@Suite
+@SelectClasses({ Base64Test.class, DetectPBECiphersTest.class, SlashEncodeTest.class, DefaultPreferencesTest.class,
 		DynamicPreferencesTest.class, ObsoletesTest.class, WinPreferencesTest.class, LinuxPreferencesTest.class,
 		ReEncrypterTest.class })
 public class AllSecurityTests {
-	// see @SuiteClasses
+	// see @SelectClasses
 }

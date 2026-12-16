@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2021 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -13,9 +13,11 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
 import java.util.Map;
 import org.eclipse.equinox.internal.security.tests.SecurityTestsActivator;
-import org.junit.Before;
+import org.junit.jupiter.api.BeforeEach;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 
@@ -26,9 +28,9 @@ public class WinPreferencesTest extends SecurePreferencesTest {
 
 	final private static String WIN_BUNDLE = "org.eclipse.equinox.security.win32";
 
-	@Before
+	@BeforeEach
 	public void setUp() {
-		org.junit.Assume.assumeTrue(hasBundle(WIN_BUNDLE));
+		assumeTrue(hasBundle(WIN_BUNDLE));
 	}
 
 	/**

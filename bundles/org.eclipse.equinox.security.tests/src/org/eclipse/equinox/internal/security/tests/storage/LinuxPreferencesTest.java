@@ -13,8 +13,8 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,18 +28,18 @@ import java.util.stream.Stream;
 import org.eclipse.core.tests.harness.FileSystemHelper;
 import org.eclipse.equinox.internal.security.storage.PasswordProviderSelector;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Uses linux module
  */
 public class LinuxPreferencesTest extends SecurePreferencesTest {
 
-	@Before
+	@BeforeEach
 	public void setUp() {
-		assumeTrue("Linux password provider is not available", isAvailable(getModuleID()));
+		assumeTrue(isAvailable(getModuleID()), "Linux password provider is not available");
 	}
 
 	/**
@@ -69,7 +69,7 @@ public class LinuxPreferencesTest extends SecurePreferencesTest {
 	/** Where the location tests create their storages and links. */
 	private Path dir;
 
-	@After
+	@AfterEach
 	public void deleteDir() throws IOException {
 		if (dir == null || !Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
 			return;
@@ -110,7 +110,7 @@ public class LinuxPreferencesTest extends SecurePreferencesTest {
 
 	private void assertValue(String expected, URL location) throws Exception {
 		ISecurePreferences preferences = newPreferences(location, getOptions());
-		assertEquals(location.toString(), expected, preferences.get("key", null));
+		assertEquals(expected, preferences.get("key", null), location.toString());
 		closePreferences(preferences);
 	}
 
