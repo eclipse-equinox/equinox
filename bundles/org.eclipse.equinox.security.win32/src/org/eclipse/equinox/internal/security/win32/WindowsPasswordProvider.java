@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2024 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -16,12 +16,12 @@ package org.eclipse.equinox.internal.security.win32;
 
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.util.Base64;
 
 import javax.crypto.spec.PBEKeySpec;
 
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
 import org.eclipse.equinox.internal.security.auth.nls.SecAuthMessages;
-import org.eclipse.equinox.internal.security.storage.Base64;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
 import org.eclipse.equinox.security.storage.StorageException;
 import org.eclipse.equinox.security.storage.provider.IPreferencesContainer;
@@ -82,7 +82,7 @@ public class WindowsPasswordProvider extends PasswordProvider {
 
 		byte[] rawPassword = new byte[PASSWORD_LENGTH];
 		new SecureRandom().nextBytes(rawPassword);
-		String password = Base64.encode(rawPassword);
+		String password = Base64.getEncoder().encodeToString(rawPassword);
 		if (savePassword(password, container)) {
 			return new PBEKeySpec(password.toCharArray());
 		} else {
@@ -95,9 +95,9 @@ public class WindowsPasswordProvider extends PasswordProvider {
 		try {
 			String passwordHint = node.get(PASSWORD_KEY, null);
 			if (passwordHint != null) {
-				return Base64.decode(passwordHint);
+				return Base64.getMimeDecoder().decode(passwordHint);
 			}
-		} catch (StorageException e) { // should never happen in this scenario
+		} catch (StorageException | IllegalArgumentException e) { // should never happen in this scenario
 			AuthPlugin.getDefault().logError(WinCryptoMessages.decryptPasswordFailed, e);
 		}
 		return null;
@@ -111,7 +111,7 @@ public class WindowsPasswordProvider extends PasswordProvider {
 			AuthPlugin.getDefault().logError(WinCryptoMessages.encryptPasswordFailed, e);
 			return false;
 		}
-		String encodedEncryptyedPassword = Base64.encode(data);
+		String encodedEncryptyedPassword = Base64.getEncoder().encodeToString(data);
 		ISecurePreferences node = container.getPreferences().node(WIN_PROVIDER_NODE);
 		try {
 			node.put(PASSWORD_KEY, encodedEncryptyedPassword, false); // note we don't recursively try to encrypt

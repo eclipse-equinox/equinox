@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2017 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -14,9 +14,9 @@
 package org.eclipse.equinox.internal.security.osx;
 
 import java.security.SecureRandom;
+import java.util.Base64;
 import javax.crypto.spec.PBEKeySpec;
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
-import org.eclipse.equinox.internal.security.storage.Base64;
 import org.eclipse.equinox.security.storage.provider.IPreferencesContainer;
 import org.eclipse.equinox.security.storage.provider.PasswordProvider;
 
@@ -55,7 +55,7 @@ public class OSXProvider extends PasswordProvider {
 		try {
 			byte[] rawPassword = new byte[64];
 			new SecureRandom().nextBytes(rawPassword);
-			String newPasswordString = Base64.encode(rawPassword);
+			String newPasswordString = Base64.getEncoder().encodeToString(rawPassword);
 			// checking again in the retrieval case to minimize possible collisions
 			if (!newPassword && !passwordChange) {
 				try {

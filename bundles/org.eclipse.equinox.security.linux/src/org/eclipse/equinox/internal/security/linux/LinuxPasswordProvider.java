@@ -24,12 +24,12 @@ import java.lang.foreign.ValueLayout;
 import java.net.URL;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 import javax.crypto.spec.PBEKeySpec;
 
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
-import org.eclipse.equinox.internal.security.storage.Base64;
 import org.eclipse.equinox.internal.security.storage.StorageUtils;
 import org.eclipse.equinox.internal.security.storage.provider.IValidatingPasswordProvider;
 import org.eclipse.equinox.security.storage.provider.IPreferencesContainer;
@@ -216,7 +216,7 @@ public class LinuxPasswordProvider extends PasswordProvider implements IValidati
 
 		byte[] rawPassword = new byte[PASSWORD_LENGTH];
 		new SecureRandom().nextBytes(rawPassword);
-		String newPasswordString = Base64.encode(rawPassword);
+		String newPasswordString = Base64.getEncoder().encodeToString(rawPassword);
 
 		// add info message in the log
 		AuthPlugin.getDefault().logMessage(LinuxPasswordProviderMessages.newMasterPasswordGenerated);

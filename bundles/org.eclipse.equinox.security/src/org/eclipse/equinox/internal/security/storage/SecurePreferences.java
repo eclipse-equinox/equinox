@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2018 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -17,6 +17,7 @@ package org.eclipse.equinox.internal.security.storage;
 
 import java.io.IOException;
 import java.util.*;
+import java.util.Base64;
 import java.util.Map.Entry;
 import javax.crypto.BadPaddingException;
 import javax.crypto.IllegalBlockSizeException;
@@ -523,12 +524,19 @@ public class SecurePreferences {
 			return defaultValue;
 		}
 		String value = get(key, null, container);
-		return Base64.decode(value);
+		if (value == null) {
+			return null;
+		}
+		try {
+			return Base64.getMimeDecoder().decode(value);
+		} catch (IllegalArgumentException e) {
+			throw new StorageException(StorageException.DECRYPTION_ERROR, SecAuthMessages.invalidEntryFormat);
+		}
 	}
 
 	public void putByteArray(String key, byte[] value, boolean encrypt, SecurePreferencesContainer container)
 			throws StorageException {
-		put(key, Base64.encode(value), encrypt, container);
+		put(key, value == null ? null : Base64.getEncoder().encodeToString(value), encrypt, container);
 	}
 
 	protected boolean hasKey(String key) {

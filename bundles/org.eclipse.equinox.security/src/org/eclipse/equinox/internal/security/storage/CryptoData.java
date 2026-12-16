@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2018 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -15,6 +15,7 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.storage;
 
+import java.util.Base64;
 import org.eclipse.equinox.internal.security.auth.nls.SecAuthMessages;
 import org.eclipse.equinox.security.storage.StorageException;
 
@@ -73,7 +74,7 @@ public class CryptoData {
 		// separate IV
 		int ivPos = encrypted.indexOf(IV_SEPARATOR);
 		if (ivPos != -1) {
-			iv = Base64.decode(encrypted.substring(0, ivPos));
+			iv = decode(encrypted.substring(0, ivPos));
 		} else { // this data does not provide an IV
 			iv = null;
 		}
@@ -81,8 +82,8 @@ public class CryptoData {
 		// separate salt and data
 		int saltPos = encrypted.indexOf(SALT_SEPARATOR);
 		if (saltPos != -1) {
-			salt = Base64.decode(encrypted.substring(ivPos + 1, saltPos));
-			encryptedData = Base64.decode(encrypted.substring(saltPos + 1));
+			salt = decode(encrypted.substring(ivPos + 1, saltPos));
+			encryptedData = decode(encrypted.substring(saltPos + 1));
 		} else { // this is a "null" value
 			if (encrypted.length() != 0) { // double check that this is not a broken entry
 				throw new StorageException(StorageException.DECRYPTION_ERROR, SecAuthMessages.invalidEntryFormat);
@@ -92,22 +93,30 @@ public class CryptoData {
 		}
 	}
 
+	private static byte[] decode(String encoded) throws StorageException {
+		try {
+			return Base64.getMimeDecoder().decode(encoded);
+		} catch (IllegalArgumentException e) {
+			throw new StorageException(StorageException.DECRYPTION_ERROR, SecAuthMessages.invalidEntryFormat);
+		}
+	}
+
 	@Override
 	public String toString() {
 		StringBuilder encryptedText = (moduleID == null) ? new StringBuilder() : new StringBuilder(moduleID);
 		encryptedText.append(MODULE_ID_SEPARATOR);
 		if (iv != null) {
-			encryptedText.append(Base64.encode(iv));
+			encryptedText.append(Base64.getEncoder().encodeToString(iv));
 		}
 		if (salt != null) {
 			if (iv != null) {
 				encryptedText.append(IV_SEPARATOR);
 			}
-			encryptedText.append(Base64.encode(salt));
+			encryptedText.append(Base64.getEncoder().encodeToString(salt));
 		}
 		if (encryptedData != null) {
 			encryptedText.append(SALT_SEPARATOR);
-			encryptedText.append(Base64.encode(encryptedData));
+			encryptedText.append(Base64.getEncoder().encodeToString(encryptedData));
 		}
 		return encryptedText.toString();
 	}
