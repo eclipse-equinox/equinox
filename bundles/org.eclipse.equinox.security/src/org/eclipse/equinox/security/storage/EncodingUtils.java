@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2011 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -13,7 +13,7 @@
  *******************************************************************************/
 package org.eclipse.equinox.security.storage;
 
-import org.eclipse.equinox.internal.security.storage.Base64;
+import java.util.Base64;
 import org.eclipse.equinox.internal.security.storage.SlashEncode;
 
 /**
@@ -61,7 +61,10 @@ final public class EncodingUtils {
 	 * @return data encoded as Base64 string
 	 */
 	static public String encodeBase64(byte[] bytes) {
-		return Base64.encode(bytes);
+		if (bytes == null) {
+			return null;
+		}
+		return Base64.getEncoder().encodeToString(bytes);
 	}
 
 	/**
@@ -69,9 +72,14 @@ final public class EncodingUtils {
 	 *
 	 * @param string data encoded as Base64
 	 * @return decoded data
+	 * @throws IllegalArgumentException if the string is not valid Base64
 	 */
 	static public byte[] decodeBase64(String string) {
-		return Base64.decode(string);
+		if (string == null) {
+			return null;
+		}
+		// the MIME decoder skips line breaks and other characters outside the Base64 alphabet
+		return Base64.getMimeDecoder().decode(string);
 	}
 
 }
