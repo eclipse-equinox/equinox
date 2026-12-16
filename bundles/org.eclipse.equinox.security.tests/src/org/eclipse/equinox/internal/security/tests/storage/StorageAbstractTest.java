@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008, 2018 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -24,7 +24,7 @@ import org.eclipse.equinox.internal.security.storage.*;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
 import org.eclipse.equinox.security.storage.SecurePreferencesFactory;
 import org.eclipse.equinox.security.storage.provider.IProviderHints;
-import org.junit.After;
+import org.junit.jupiter.api.AfterEach;
 
 /**
  * Temp directory is used for storage.
@@ -39,7 +39,7 @@ public class StorageAbstractTest {
 		return null;
 	}
 
-	@After
+	@AfterEach
 	public void tearDown() throws Exception {
 		synchronized (openPreferences) {
 			for (ISecurePreferences root : openPreferences) {

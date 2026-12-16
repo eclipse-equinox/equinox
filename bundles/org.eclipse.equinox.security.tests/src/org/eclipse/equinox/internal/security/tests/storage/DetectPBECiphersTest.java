@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2018 Inno-Tec Innovative Technologies GmbH. and others.
+ * Copyright (c) 2018, 2026 Inno-Tec Innovative Technologies GmbH. and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -14,14 +14,14 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.security.Provider;
 import java.security.Security;
 import java.util.*;
 import org.eclipse.equinox.internal.security.storage.JavaEncryption;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * In this test the number of PBE ciphers in the VM are determined and compared
