@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2024 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -12,7 +12,7 @@
  *     IBM Corporation - initial API and implementation
  *******************************************************************************/
 
-This is a JNA bridge to access native Windows encryption methods from Java. This version
+This is a java.lang.foreign bridge to access native Windows encryption methods from Java. This version
 works in a Windows environment.
 
 The methods perform user-specific encryption of the data. The same user can later decrypt 
