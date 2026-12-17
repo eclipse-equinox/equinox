@@ -11,13 +11,14 @@ The _launcher library_ is the native dynamic/shared library (eclipse.dll, eclips
 The software listed below is required to build the Equinox native binaries on the current platform targeting the same OS and processor arch.
 
 - common
-    - a JDK 1.8 or later. More recent versions can be used too. Equinox itself uses a.t.m a JDK 17 to built the official binaries.
+    - a JDK 1.8 or later. More recent versions can be used too. Equinox itself uses a JDK 25 to build the official binaries.
 - Windows:
     - Microsoft `Visual C Compiler 2022` or later (earlier version usually work as well), the `Visual Studio Community Edition` is sufficient.
 - Linux:
     - GTK development files. The Package `libgtk-3-dev` is sufficient.
 - MacOS:
     - XCode Command Line Tools (already installed with Apple `XCode`)
+    - the JDK is taken from `JAVA_HOME`, or from `/usr/libexec/java_home` if `JAVA_HOME` is not set
 
 ## Running the build
 
@@ -28,6 +29,8 @@ It assumes the [`equinox.binaries`](https://github.com/eclipse-equinox/equinox.b
 To just build the native binaries for a specific platform navigate to the `library/<window-system>` sub-directory of interest and run 
 - `./build.sh` for Linux or MacOS
 - `.\build.bat` for Windows
+
+On MacOS `build.sh` builds for `x86_64` unless an architecture is given, so on Apple Silicon run `./build.sh -arch aarch64`.
 
 For the complete development setup, which is required to run the Maven build or the `equinox.launcher.tests`
 1. Clone the [`equinox.binaries`](https://github.com/eclipse-equinox/equinox.binaries.git) repository co-located to this repository.
