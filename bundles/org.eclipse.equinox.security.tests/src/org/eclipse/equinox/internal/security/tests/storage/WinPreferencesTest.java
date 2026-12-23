@@ -13,11 +13,17 @@
  *******************************************************************************/
 package org.eclipse.equinox.internal.security.tests.storage;
 
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import java.io.IOException;
+import java.util.Base64;
 import java.util.Map;
 import org.eclipse.equinox.internal.security.tests.SecurityTestsActivator;
+import org.eclipse.equinox.security.storage.ISecurePreferences;
+import org.eclipse.equinox.security.storage.StorageException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 
@@ -47,6 +53,29 @@ public class WinPreferencesTest extends SecurePreferencesTest {
 	protected Map<String, Object> getOptions() {
 		// Don't specify default password when testing specific password provider
 		return getOptions(null);
+	}
+
+	/**
+	 * A password that Windows can't decrypt, e.g. one stored by another user, must
+	 * be reported as a {@link StorageException}.
+	 */
+	@Test
+	public void testUndecryptablePassword() throws IOException, StorageException {
+		{
+			ISecurePreferences preferences = newPreferences(getStorageLocation(), getOptions());
+			preferences.put("key", "value", true);
+			preferences.node("/org.eclipse.equinox.secure.storage/windows64").put("encryptedPassword",
+					Base64.getEncoder().encodeToString(new byte[] { 1, 2, 3, 4 }), false);
+			preferences.flush();
+			closePreferences(preferences);
+		}
+		ISecurePreferences preferences = newPreferences(getStorageLocation(), getOptions());
+		try {
+			preferences.get("key", null);
+			fail("Expected a StorageException");
+		} catch (StorageException e) {
+			// expected
+		}
 	}
 
 	static private boolean hasBundle(String symbolicID) {
