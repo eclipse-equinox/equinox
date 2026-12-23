@@ -18,9 +18,7 @@ package org.eclipse.equinox.internal.security.win32;
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.Base64;
-
 import javax.crypto.spec.PBEKeySpec;
-
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
 import org.eclipse.equinox.internal.security.auth.nls.SecAuthMessages;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
@@ -37,8 +35,8 @@ public class WindowsPasswordProvider extends PasswordProvider {
 	/** Description stored with the encrypted password, as earlier versions did. */
 	private static final String DESCRIPTION = "Equinox"; //$NON-NLS-1$
 
-	private static final String WIN_PROVIDER_NODE = "/org.eclipse.equinox.secure.storage/windows64";
-	private static final String PASSWORD_KEY = "encryptedPassword";
+	private static final String WIN_PROVIDER_NODE = "/org.eclipse.equinox.secure.storage/windows64"; //$NON-NLS-1$
+	private static final String PASSWORD_KEY = "encryptedPassword"; //$NON-NLS-1$
 
 	/**
 	 * The length of the randomly generated password in bytes
@@ -73,9 +71,8 @@ public class WindowsPasswordProvider extends PasswordProvider {
 		String password = Base64.getEncoder().encodeToString(rawPassword);
 		if (savePassword(password, container)) {
 			return new PBEKeySpec(password.toCharArray());
-		} else {
-			return null;
 		}
+		return null;
 	}
 
 	private byte[] getEncryptedPassword(IPreferencesContainer container) {

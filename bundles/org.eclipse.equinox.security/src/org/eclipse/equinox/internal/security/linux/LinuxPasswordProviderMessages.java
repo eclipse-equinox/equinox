@@ -22,6 +22,8 @@ public class LinuxPasswordProviderMessages extends NLS {
 	public static String getMasterPasswordError;
 	public static String saveMasterPasswordError;
 	public static String newMasterPasswordGenerated;
+	public static String linuxModuleName;
+	public static String providerDescription;
 
 	static {
 		// load message values from bundle file

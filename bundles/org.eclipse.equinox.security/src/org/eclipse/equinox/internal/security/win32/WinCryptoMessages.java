@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008 IBM Corporation and others.
+ * Copyright (c) 2008, 2011 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -11,16 +11,21 @@
  * Contributors:
  *     IBM Corporation - initial API and implementation
  *******************************************************************************/
-package org.eclipse.equinox.internal.security.osx;
+package org.eclipse.equinox.internal.security.win32;
 
 import org.eclipse.osgi.util.NLS;
 
-public class OSXProviderMessages extends NLS {
+public class WinCryptoMessages extends NLS {
 
-	private static final String BUNDLE_NAME = "org.eclipse.equinox.internal.security.osx.messages"; //$NON-NLS-1$
+	private static final String BUNDLE_NAME = "org.eclipse.equinox.internal.security.win32.messages"; //$NON-NLS-1$
 
-	public static String getPasswordError;
-	public static String setPasswordError;
+	// Windows module
+	public static String encryptPasswordFailed;
+	public static String decryptPasswordFailed;
+	public static String newPasswordGenerated;
+
+	public static String windowsModuleName;
+	public static String providerDescription;
 
 	static {
 		// load message values from bundle file
@@ -28,6 +33,6 @@ public class OSXProviderMessages extends NLS {
 	}
 
 	public static void reloadMessages() {
-		NLS.initializeMessages(BUNDLE_NAME, OSXProviderMessages.class);
+		NLS.initializeMessages(BUNDLE_NAME, WinCryptoMessages.class);
 	}
 }

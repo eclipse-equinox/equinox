@@ -136,7 +136,7 @@ public class NativeSecurePreferencesTest extends SecurePreferencesTest {
 
 	// --- utilities ---
 
-	private static boolean isOS(String expectedOS) {
+	static boolean isOS(String expectedOS) {
 		return expectedOS.equals(AuthPlugin.getDefault().getEnvironmentInfoService().getOS());
 	}
 
