@@ -15,6 +15,7 @@
 package org.eclipse.equinox.internal.security.tests.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -22,9 +23,11 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.nio.file.*;
+import java.util.Base64;
 import java.util.Map;
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
+import org.eclipse.equinox.security.storage.StorageException;
 import org.eclipse.osgi.service.environment.Constants;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -132,6 +135,23 @@ public class NativeSecurePreferencesTest extends SecurePreferencesTest {
 		}
 		write(location("real/storage"), "value");
 		assertValue("value", location("alias/storage"));
+	}
+
+	/**
+	 * A password that Windows can't decrypt, e.g. one stored by another user, must
+	 * be reported as a {@link StorageException}.
+	 */
+	@Test
+	public void testUndecryptablePassword() throws Exception {
+		assumeTrue(isOS(Constants.OS_WIN32), "Only Windows keeps the encrypted password in the storage");
+		URL location = location("storage");
+		write(location, "value");
+
+		ISecurePreferences preferences = newPreferences(location, getOptions());
+		preferences.node("/org.eclipse.equinox.secure.storage/windows64").put("encryptedPassword",
+				Base64.getEncoder().encodeToString(new byte[] { 1, 2, 3, 4 }), false);
+
+		assertThrows(StorageException.class, () -> preferences.get("key", null));
 	}
 
 	// --- utilities ---
