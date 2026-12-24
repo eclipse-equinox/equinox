@@ -215,8 +215,6 @@
 		    <module>bundles/org.eclipse.equinox.concurrent</module>
 		    <module>bundles/org.eclipse.equinox.security</module>
 		    <module>bundles/org.eclipse.equinox.security.macosx</module>
-		    <module>bundles/org.eclipse.equinox.security.win32</module>
-		    <module>bundles/org.eclipse.equinox.security.linux</module>
 		    <module>bundles/org.eclipse.equinox.bidi</module>
 		    <module>bundles/org.eclipse.equinox.cm</module>
 		    <module>bundles/org.eclipse.equinox.console</module>

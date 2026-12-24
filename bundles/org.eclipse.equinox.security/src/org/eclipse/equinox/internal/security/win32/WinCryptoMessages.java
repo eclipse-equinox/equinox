@@ -24,6 +24,9 @@ public class WinCryptoMessages extends NLS {
 	public static String decryptPasswordFailed;
 	public static String newPasswordGenerated;
 
+	public static String windowsModuleName;
+	public static String providerDescription;
+
 	static {
 		// load message values from bundle file
 		reloadMessages();

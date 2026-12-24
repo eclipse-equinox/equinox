@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: %pluginName
 Bundle-SymbolicName: org.eclipse.equinox.security;singleton:=true
-Bundle-Version: 1.4.800.qualifier
+Bundle-Version: 1.5.0.qualifier
 Bundle-Vendor: %providerName
 Bundle-Localization: plugin
 Bundle-Activator: org.eclipse.equinox.internal.security.auth.AuthPlugin
@@ -11,9 +11,11 @@ Export-Package: org.eclipse.equinox.internal.security.auth;x-internal:=true,
  org.eclipse.equinox.internal.security.auth.ext.loader;x-internal:=true,
  org.eclipse.equinox.internal.security.auth.nls;x-internal:=true,
  org.eclipse.equinox.internal.security.credentials;x-internal:=true,
+ org.eclipse.equinox.internal.security.linux;x-internal:=true,
  org.eclipse.equinox.internal.security.storage;x-internal:=true,
  org.eclipse.equinox.internal.security.storage.friends;version="1.0.0";x-friends:="org.eclipse.equinox.security.ui",
  org.eclipse.equinox.internal.security.storage.provider;x-friends:="org.eclipse.equinox.security.linux",
+ org.eclipse.equinox.internal.security.win32;x-internal:=true,
  org.eclipse.equinox.security.auth;version="1.0.0";uses:="javax.security.auth,javax.security.auth.callback,javax.security.auth.login",
  org.eclipse.equinox.security.auth.credentials;version="1.0.0";uses:="javax.crypto.spec",
  org.eclipse.equinox.security.auth.module;version="1.0.0";uses:="javax.security.auth,javax.security.auth.callback,javax.security.auth.spi",
@@ -37,7 +39,7 @@ Import-Package: javax.crypto,
  org.osgi.framework;version="[1.6.0,2)",
  org.osgi.service.prefs;version="[1.1.0,2.0.0)",
  org.osgi.util.tracker;version="[1.5.0,2)"
-Bundle-RequiredExecutionEnvironment: JavaSE-17
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Bundle-ActivationPolicy: lazy
 Eclipse-BuddyPolicy: registered
 Automatic-Module-Name: org.eclipse.equinox.security

@@ -14,17 +14,21 @@
 package org.eclipse.equinox.internal.security.storage;
 
 import java.util.*;
+import java.util.function.Supplier;
 import org.eclipse.core.runtime.*;
 import org.eclipse.core.runtime.preferences.*;
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
 import org.eclipse.equinox.internal.security.auth.nls.SecAuthMessages;
+import org.eclipse.equinox.internal.security.linux.LinuxPasswordProvider;
+import org.eclipse.equinox.internal.security.linux.LinuxPasswordProviderMessages;
 import org.eclipse.equinox.internal.security.storage.friends.IStorageConstants;
 import org.eclipse.equinox.internal.security.storage.provider.IValidatingPasswordProvider;
+import org.eclipse.equinox.internal.security.win32.WinCryptoMessages;
+import org.eclipse.equinox.internal.security.win32.WindowsPasswordProvider;
 import org.eclipse.equinox.security.storage.StorageException;
 import org.eclipse.equinox.security.storage.provider.PasswordProvider;
 import org.eclipse.osgi.util.NLS;
-import org.osgi.framework.BundleContext;
-import org.osgi.framework.ServiceReference;
+import org.osgi.framework.*;
 
 //XXX add validation on module IDs - AZaz09 and dots, absolutely no tabs
 // XXX reserved name DEFAULT_PASSWORD_ID
@@ -45,25 +49,41 @@ public class PasswordProviderSelector implements IRegistryEventListener {
 
 	private final Map<String, PasswordProviderModuleExt> modules = new HashMap<>(5); // cache of modules found
 
-	public class ExtStorageModule {
+	public class StorageModule {
 		public String moduleID;
 		public String obsoleteID;
-		public IConfigurationElement element;
 		public int priority;
 		public String name;
 		public String description;
 		public List<String> hints;
 
-		public ExtStorageModule(String id, String obsoleteID, IConfigurationElement element, int priority, String name,
-				String description, List<String> hints) {
-			super();
-			this.element = element;
+		StorageModule(String id, String obsoleteID, int priority, String name, String description, List<String> hints) {
 			this.moduleID = id;
 			this.obsoleteID = obsoleteID;
 			this.priority = priority;
 			this.name = name;
 			this.description = description;
 			this.hints = hints;
+		}
+	}
+
+	private class ExtStorageModule extends StorageModule {
+		public IConfigurationElement element;
+
+		public ExtStorageModule(String id, String obsoleteID, IConfigurationElement element, int priority, String name,
+				String description, List<String> hints) {
+			super(id, obsoleteID, priority, name, description, hints);
+			this.element = element;
+		}
+	}
+
+	private class SuppliedStorageModule extends StorageModule {
+		public final Supplier<PasswordProvider> supplier;
+
+		public SuppliedStorageModule(String id, String obsoleteID, Supplier<PasswordProvider> supplier, int priority,
+				String name, String description, List<String> hints) {
+			super(id, obsoleteID, priority, name, description, hints);
+			this.supplier = supplier;
 		}
 	}
 
@@ -94,13 +114,33 @@ public class PasswordProviderSelector implements IRegistryEventListener {
 		// hides default constructor; use getInstance()
 	}
 
-	public List<ExtStorageModule> findAvailableModules(String expectedID) {
+	public List<StorageModule> findAvailableModules(String expectedID) {
 
 		IExtensionRegistry registry = RegistryFactory.getRegistry();
 		IExtensionPoint point = registry.getExtensionPoint(EXTENSION_POINT);
 		IExtension[] extensions = point.getExtensions();
 
-		ArrayList<ExtStorageModule> allAvailableModules = new ArrayList<>(extensions.length);
+		List<StorageModule> allAvailableModules = new ArrayList<>(extensions.length);
+
+		String os = FrameworkUtil.getBundle(PasswordProviderSelector.class).getBundleContext().getProperty("osgi.os"); //$NON-NLS-1$
+		var defaultProvider = switch (os) {
+		case "linux" -> new SuppliedStorageModule("LinuxKeystoreIntegrationJNA", //$NON-NLS-1$//$NON-NLS-2$
+				"org.eclipse.equinox.security.linuxkeystoreintegration", //$NON-NLS-1$
+				LinuxPasswordProvider::new, 5, LinuxPasswordProviderMessages.linuxModuleName,
+				LinuxPasswordProviderMessages.providerDescription, List.of("AutomaticPasswordGeneration")); //$NON-NLS-1$
+		case "win32" -> new SuppliedStorageModule("WindowsPasswordProvider64bit", null, //$NON-NLS-1$//$NON-NLS-2$
+				WindowsPasswordProvider::new, 5, WinCryptoMessages.windowsModuleName,
+				WinCryptoMessages.providerDescription, List.of("AutomaticPasswordGeneration")); //$NON-NLS-1$
+		default -> null;
+		};
+		if (defaultProvider != null) {
+			boolean isFound = expectedID == null || expectedID.equals(defaultProvider.moduleID);
+			String obsoletes = defaultProvider.obsoleteID;
+			if (isFound || obsoletes != null && expectedID.equals(obsoletes)) {
+				// check if old id has been replaced by newer one (Bug 573950)
+				allAvailableModules.add(defaultProvider);
+			}
+		}
 
 		for (IExtension extension : extensions) {
 			String moduleID = extension.getUniqueIdentifier();
@@ -108,10 +148,7 @@ public class PasswordProviderSelector implements IRegistryEventListener {
 				continue;
 			}
 			moduleID = moduleID.toLowerCase();
-			boolean isFound = true;
-			if (expectedID != null && !expectedID.equals(moduleID)) {
-				isFound = false;
-			}
+			boolean isFound = expectedID == null || expectedID.equals(moduleID);
 			IConfigurationElement[] elements = extension.getConfigurationElements();
 			if (elements.length == 0) {
 				continue;
@@ -171,12 +208,7 @@ public class PasswordProviderSelector implements IRegistryEventListener {
 					new ExtStorageModule(moduleID, obsoletes, element, priority, name, description, suppliedHints));
 		}
 
-		Collections.sort(allAvailableModules, (o1, o2) -> {
-			int p1 = o1.priority;
-			int p2 = o2.priority;
-			return p2 - p1;
-		});
-
+		Collections.sort(allAvailableModules, Comparator.<StorageModule>comparingInt(o -> o.priority).reversed());
 		return allAvailableModules;
 	}
 
@@ -190,28 +222,34 @@ public class PasswordProviderSelector implements IRegistryEventListener {
 			}
 		}
 
-		List<ExtStorageModule> allAvailableModules = findAvailableModules(expectedID);
-		HashSet<String> disabledModules = getDisabledModules();
+		List<StorageModule> allAvailableModules = findAvailableModules(expectedID);
+		Set<String> disabledModules = getDisabledModules();
 
-		for (ExtStorageModule module : allAvailableModules) {
+		for (StorageModule module : allAvailableModules) {
 
 			if (expectedID == null && disabledModules != null && disabledModules.contains(module.moduleID)) {
 				continue;
 			}
-
-			Object clazz;
-			try {
-				clazz = module.element.createExecutableExtension(CLASS_NAME);
-			} catch (CoreException e) {
-				reportError(SecAuthMessages.instantiationFailed, module.element.getAttribute(CLASS_NAME),
-						module.element, e);
+			PasswordProvider provider = switch (module) {
+			case ExtStorageModule extModule -> {
+				try {
+					Object clazz = extModule.element.createExecutableExtension(CLASS_NAME);
+					if (clazz instanceof PasswordProvider pwProvider) {
+						yield pwProvider;
+					}
+				} catch (CoreException e) {
+					reportError(SecAuthMessages.instantiationFailed, extModule.element.getAttribute(CLASS_NAME),
+							extModule.element, e);
+				}
+				yield null;
+			}
+			case SuppliedStorageModule suppliedModule -> suppliedModule.supplier.get();
+			default -> null;
+			};
+			if (provider == null) {
 				continue;
 			}
-			if (!(clazz instanceof PasswordProvider)) {
-				continue;
-			}
-
-			PasswordProviderModuleExt result = new PasswordProviderModuleExt((PasswordProvider) clazz, module.moduleID,
+			PasswordProviderModuleExt result = new PasswordProviderModuleExt(provider, module.moduleID,
 					module.obsoleteID);
 
 			// cache the result
@@ -284,7 +322,7 @@ public class PasswordProviderSelector implements IRegistryEventListener {
 		}
 	}
 
-	protected HashSet<String> getDisabledModules() {
+	protected Set<String> getDisabledModules() {
 		IScopeContext[] scopes = { ConfigurationScope.INSTANCE, DefaultScope.INSTANCE };
 		String defaultPreferenceValue = ""; //$NON-NLS-1$
 		IPreferencesService preferencesService = getPreferencesService();
