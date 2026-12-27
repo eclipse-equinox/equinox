@@ -122,5 +122,45 @@
         </plugins>
       </build>
     </profile>
+    <profile>
+      <!-- The macOS password provider is also a platform-specific fragment. -->
+      <id>macos-password-provider</id>
+      <activation>
+        <os>
+          <family>mac</family>
+        </os>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <configuration>
+              <environments>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>x86_64</arch>
+                </environment>
+                <environment>
+                  <os>macosx</os>
+                  <ws>cocoa</ws>
+                  <arch>aarch64</arch>
+                </environment>
+              </environments>
+              <dependency-resolution>
+                <extraRequirements>
+                  <requirement>
+                    <id>org.eclipse.equinox.security.macosx</id>
+                    <type>eclipse-plugin</type>
+                    <versionRange>0.0.0</versionRange>
+                  </requirement>
+                </extraRequirements>
+              </dependency-resolution>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
   </profiles>
 </project>

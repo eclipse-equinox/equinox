@@ -25,7 +25,7 @@ import org.junit.platform.suite.api.Suite;
  */
 @Suite
 @SelectClasses({ Base64Test.class, DetectPBECiphersTest.class, SlashEncodeTest.class, DefaultPreferencesTest.class,
-		DynamicPreferencesTest.class, ObsoletesTest.class, WinPreferencesTest.class, LinuxPreferencesTest.class,
+		DynamicPreferencesTest.class, ObsoletesTest.class, NativeSecurePreferencesTest.class,
 		ReEncrypterTest.class })
 public class AllSecurityTests {
 	// see @SelectClasses
