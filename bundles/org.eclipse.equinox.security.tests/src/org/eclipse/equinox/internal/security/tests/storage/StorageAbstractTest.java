@@ -60,13 +60,13 @@ public class StorageAbstractTest {
 
 	protected void closePreferences(ISecurePreferences root) {
 		synchronized (openPreferences) {
-			for (Iterator<ISecurePreferences> i = openPreferences.iterator(); i.hasNext();) {
-				ISecurePreferences element = i.next();
+			openPreferences.removeIf(element -> {
 				if (element.equals(root)) {
 					SecurePreferencesMapper.close((((SecurePreferencesWrapper) root).getContainer().getRootData()));
-					i.remove();
+					return true;
 				}
-			}
+				return false;
+			});
 		}
 	}
 

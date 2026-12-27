@@ -55,10 +55,18 @@ jobs:
       if: ${{ matrix.config.ws == 'gtk'}}
       run: |
         sudo apt-get update -q -y 
-        sudo apt-get install -q -y libgtk-3-dev 
+        sudo apt-get install -q -y libgtk-3-dev libsecret-1-0 gnome-keyring dbus
+    - name: Set up Linux secret service
+      if: ${{ matrix.config.os == 'linux' }}
+      run: |
+        export DBUS_SESSION_BUS_ADDRESS="$(dbus-daemon --session --fork --print-address)"
+        echo ci | gnome-keyring-daemon --daemonize --unlock --components=secrets
+        gdbus wait --session --timeout 10 org.freedesktop.secrets
+        echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
     - name: Build
       env:
         EQUINOX_BINARIES_LOC: ${{ github.workspace }}/equinox.binaries
+        EQUINOX_SECURITY_TESTS_ISOLATED_KEYCHAIN: 'true' # runners use a isolated VMs/containers.
       working-directory: equinox
       run: >- 
         mvn
