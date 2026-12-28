@@ -163,10 +163,10 @@ call "%MSVC_HOME%\VC\Auxiliary\Build\vcvarsall.bat" %BUILD_ARCH%
 rem --------------------------
 rem Run nmake to build the executable.
 rem --------------------------
+echo Building launcher: -ws %DEFAULT_WS% -os %DEFAULT_OS% -arch %DEFAULT_OS_ARCH% %extraArgs%
 IF NOT "%extraArgs%"=="" (
 	nmake -f %makefile% %extraArgs%
 ) ELSE (
-	echo Building Windows launcher. Defaults: -ws %DEFAULT_WS% -os %DEFAULT_OS% -arch %DEFAULT_OS_ARCH%
 	nmake -f %makefile% clean
 	nmake -f %makefile% %1 %2 %3 %4
 )

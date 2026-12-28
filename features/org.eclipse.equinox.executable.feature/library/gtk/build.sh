@@ -146,10 +146,10 @@ export PROGRAM_OUTPUT DEFAULT_OS DEFAULT_OS_ARCH DEFAULT_WS DEFAULT_JAVA EXE_OUT
 
 # If the OS is supported (a makefile exists)
 if [ "$makefile" != "" ]; then
+	echo "Building launcher: -os $DEFAULT_OS -arch $DEFAULT_OS_ARCH -ws $DEFAULT_WS $extraArgs"
 	if [ "$extraArgs" != "" ]; then
 		make -f $makefile $extraArgs
 	else
-		echo "Building $OS launcher. Defaults: -os $DEFAULT_OS -arch $DEFAULT_OS_ARCH -ws $DEFAULT_WS"
 		make -f $makefile clean
 		case x$CC in
 		  x*gcc*) make -f $makefile all PICFLAG=-fpic ;;

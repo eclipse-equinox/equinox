@@ -30,7 +30,7 @@ cd `dirname $0`
 # Define default values for environment variables used in the makefiles.
 programOutput="eclipse"
 defaultOS="macosx"
-defaultOSArch="x86_64"
+defaultOSArch=""
 defaultWS="cocoa"
 makefile="make_cocoa.mak"
 
@@ -55,14 +55,15 @@ while [ "$1" != "" ]; do
     shift
 done
 
-echo "build $defaultOSArch"
-
 # Set up environment variables needed by the makefiles.
 PROGRAM_OUTPUT="$programOutput"
 DEFAULT_OS="$defaultOS"
 DEFAULT_WS="$defaultWS"
 if [ "$BINARIES_DIR" = "" ]; then BINARIES_DIR="../../../../../equinox.binaries"; fi
 
+if [ "$defaultOSArch" = "" ]; then
+	defaultOSArch=$(uname -m)
+fi
 if [ "$defaultOSArch" == "arm64" ] || [ "$defaultOSArch" == "aarch64" ]
 then
   DEFAULT_OS_ARCH="aarch64"
@@ -70,6 +71,8 @@ then
 else
   DEFAULT_OS_ARCH="$defaultOSArch"
 fi
+
+echo "Build $defaultOSArch"
 
 if [ "$EXE_OUTPUT_DIR" = "" ]; then EXE_OUTPUT_DIR="$BINARIES_DIR/org.eclipse.equinox.executable/bin/$defaultWS/$defaultOS/$DEFAULT_OS_ARCH/Eclipse.app/Contents/MacOS"; fi
 if [ "$LIB_OUTPUT_DIR" = "" ]; then LIB_OUTPUT_DIR="$BINARIES_DIR/org.eclipse.equinox.launcher.$defaultWS.$defaultOS.$DEFAULT_OS_ARCH"; fi
@@ -85,10 +88,10 @@ ARCHS="-arch $defaultOSArch"
 export PROGRAM_OUTPUT DEFAULT_OS DEFAULT_OS_ARCH DEFAULT_WS ARCHS JAVA_HEADERS EXE_OUTPUT_DIR LIB_OUTPUT_DIR 
 export MACOSX_DEPLOYMENT_TARGET=11
 
+echo "Building launcher: -os $DEFAULT_OS -arch $DEFAULT_OS_ARCH -ws $DEFAULT_WS $extraArgs"
 if [ "$extraArgs" != "" ]; then
 	make -f $makefile $extraArgs
 else
-	echo "Building $defaultOS launcher. Defaults: -os $DEFAULT_OS -arch $DEFAULT_OS_ARCH -ws $DEFAULT_WS"
 	make -f $makefile clean
 	make -f $makefile all
 fi

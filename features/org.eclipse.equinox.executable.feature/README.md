@@ -19,8 +19,6 @@ Run the build script in the `library/<window-system>` directory for your platfor
 - Linux and macOS: `./build.sh`
 - Windows: `.\build.bat`
 
-On macOS the script builds for `x86_64` unless told otherwise, so on Apple Silicon run `./build.sh -arch aarch64`.
-
 Add `install` (for example `./build.sh install`) to also copy the binaries into a clone of [`equinox.binaries`](https://github.com/eclipse-equinox/equinox.binaries.git) next to this repository.
 This is required for the Maven build and the `equinox.launcher.tests`.
 Set `BINARIES_DIR` to use a clone in another location, or `EXE_OUTPUT_DIR` and `LIB_OUTPUT_DIR` to set the target directories directly.
