@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         config: 
-          - { name: Linux, runner-os: ubuntu-latest, ws: gtk, os: linux, native-extension: so }
-          - { name: Windows, runner-os: windows-2022, ws: win32, os: win32, native-extension: dll }
-          - { name: MacOS, runner-os: macos-15-intel, ws: cocoa, os: macosx, native-extension: so }
+          - { name: Linux, runner-os: ubuntu-latest, ws: gtk, os: linux, arch: x86_64, native-extension: so }
+          - { name: Windows, runner-os: windows-latest, ws: win32, os: win32, arch: x86_64, native-extension: dll }
+          - { name: MacOS, runner-os: macos-latest, ws: cocoa, os: macosx, arch: aarch64, native-extension: so }
     name: Build ${{ matrix.config.name }}
     runs-on: ${{ matrix.config.runner-os }}
     defaults:
@@ -67,7 +67,7 @@ jobs:
         -Papi-check
         -Dcompare-version-with-baselines.skip=false
         -Dmaven.test.failure.ignore=true
-        -Dnative=${{ matrix.config.ws }}.${{ matrix.config.os }}.x86_64
+        -Dnative=${{ matrix.config.ws }}.${{ matrix.config.os }}.${{ matrix.config.arch }}
         -Dequinox.binaries.loc=${{ github.workspace }}/equinox.binaries
         clean verify
     - name: Upload logs
