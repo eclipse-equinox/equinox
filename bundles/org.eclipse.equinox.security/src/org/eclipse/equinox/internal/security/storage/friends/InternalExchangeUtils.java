@@ -18,7 +18,7 @@ import java.util.*;
 import javax.crypto.spec.PBEKeySpec;
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
 import org.eclipse.equinox.internal.security.storage.*;
-import org.eclipse.equinox.internal.security.storage.PasswordProviderSelector.ExtStorageModule;
+import org.eclipse.equinox.internal.security.storage.PasswordProviderSelector.StorageModule;
 import org.eclipse.equinox.security.storage.ISecurePreferences;
 import org.eclipse.equinox.security.storage.SecurePreferencesFactory;
 import org.eclipse.equinox.security.storage.provider.IPreferencesContainer;
@@ -52,9 +52,9 @@ public class InternalExchangeUtils {
 	 * @return available password providers as described in extensions
 	 */
 	static public List<PasswordProviderDescription> passwordProvidersFind() {
-		List<ExtStorageModule> availableModules = PasswordProviderSelector.getInstance().findAvailableModules(null);
+		List<StorageModule> availableModules = PasswordProviderSelector.getInstance().findAvailableModules(null);
 		List<PasswordProviderDescription> result = new ArrayList<>(availableModules.size());
-		for (ExtStorageModule module : availableModules) {
+		for (StorageModule module : availableModules) {
 			result.add(new PasswordProviderDescription(module.name, module.moduleID, module.priority,
 					module.description, module.hints));
 		}
@@ -70,9 +70,9 @@ public class InternalExchangeUtils {
 	 * @return available password providers as described in extensions
 	 */
 	static public List<PasswordProviderDescription> passwordProvidersFind(String id) {
-		List<ExtStorageModule> availableModules = PasswordProviderSelector.getInstance().findAvailableModules(id);
+		List<StorageModule> availableModules = PasswordProviderSelector.getInstance().findAvailableModules(id);
 		List<PasswordProviderDescription> result = new ArrayList<>(availableModules.size());
-		for (ExtStorageModule module : availableModules) {
+		for (StorageModule module : availableModules) {
 			result.add(new PasswordProviderDescription(module.name, module.moduleID, module.priority,
 					module.description, module.hints));
 		}

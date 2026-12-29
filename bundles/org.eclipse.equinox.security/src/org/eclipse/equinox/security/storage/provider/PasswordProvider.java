@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2008 IBM Corporation and others.
+ * Copyright (c) 2008, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -27,8 +27,13 @@ import javax.crypto.spec.PBEKeySpec;
  * smart card reader.
  * </p>
  * <p>
- * Use org.eclipse.equinox.security.secureStorage extension point to contribute
- * password provider module to the secure storage system.
+ * Note that this mechanism is intended to be used with small size data (i.e.,
+ * passwords). For large amount of data consider encrypting your password using
+ * this mechanism and using symmetric encryption to encrypt the data.
+ * </p>
+ * <p>
+ * Use {@code org.eclipse.equinox.security.secureStorage} extension point to
+ * contribute password provider module to the secure storage system.
  * </p>
  */
 public abstract class PasswordProvider {
