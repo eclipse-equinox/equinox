@@ -25,7 +25,7 @@ Add `install` (for example `./build.sh install`) to also copy the binaries into 
 This is required for the Maven build and the `equinox.launcher.tests`.
 Set `BINARIES_DIR` to use a clone in another location, or `EXE_OUTPUT_DIR` and `LIB_OUTPUT_DIR` to set the target directories directly.
 
-In Eclipse with M2E, the launch configuration `Build-Equinox-native-binaries-for-running-platform` in this project builds and installs the binaries for the running platform in one step.
+In Eclipse with M2E, the launch configuration `Build-Equinox-native-binaries-for-running-platform` in the [`org.eclipse.equinox.launcher`](../../bundles/org.eclipse.equinox.launcher) project builds and installs the binaries for the running platform in one step.
 
 See the build scripts and make files for further options.
 
