@@ -32,6 +32,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.jar.Attributes;
 import java.util.jar.Attributes.Name;
@@ -77,7 +78,10 @@ public class LauncherTests {
 		Path codeSource = Path.of(LauncherTests.class.getProtectionDomain().getCodeSource().getLocation().toURI());
 		Path equinoxRepo;
 		Path classesDirectory;
-		if (Files.isDirectory(codeSource) && codeSource.endsWith(Path.of("org.eclipse.equinox.launcher.tests"))) {
+		if(codeSource.endsWith(Path.of("org.eclipse.equinox.launcher.tests", "bin"))){
+			codeSource = codeSource.getParent();
+		}
+		if(Files.isDirectory(codeSource) && codeSource.endsWith(Path.of("org.eclipse.equinox.launcher.tests"))){
 			// Test executed from within the IDE
 			equinoxRepo = codeSource.getParent().getParent();
 			classesDirectory = Path.of("bin");
@@ -695,7 +699,112 @@ public class LauncherTests {
 					appArgs2.stream().map(s -> s.replace('\\', '/')).toList());
 		}
 	}
-
+	
+	@Test
+	void test_AOTCacheArgumentAddedIfPresentButWrong() throws IOException, InterruptedException {
+		Path location = tempDir.resolve(UUID.randomUUID() + ".aot");
+		Files.createFile(location);
+		
+		writeEclipseIni("-aotcache\n" + location + "\n" + DEFAULT_ECLIPSE_INI_CONTENT);
+		Process p = startEclipseLauncher(List.of());
+		
+		Socket socket = server.accept();
+		
+		List<String> appArgs = new ArrayList<>();
+		analyzeLaunchedTestApp(socket, appArgs, null, EXIT_OK);
+		
+		assertTrue(appArgs.contains("-XX:AOTCache=" + location));
+		assertTrue(p.waitFor(5, TimeUnit.SECONDS));
+		// If the AOT archive is corrupted, it should still start
+		String stdout = new String(p.getInputStream().readAllBytes());
+		assertTrue(stdout.contains("[error  ][aot] An error has occurred while processing the AOT cache. Run with -Xlog:aot for details."), "stdout:\n" + stdout);
+	}
+	
+	@Test
+	void test_AOTCacheArgumentAddedButIsDirectory() throws IOException {
+		Path location = tempDir.resolve(UUID.randomUUID() + ".aot");
+		Files.createDirectory(location);
+		
+		writeEclipseIni("-aotcache\n" + location + "\n" + DEFAULT_ECLIPSE_INI_CONTENT);
+		startEclipseLauncher(List.of());
+		
+		Socket socket = server.accept();
+		
+		List<String> appArgs = new ArrayList<>();
+		analyzeLaunchedTestApp(socket, appArgs, null, EXIT_OK);
+		
+		assertFalse(appArgs.contains("-XX:AOTCache"));
+	}
+	
+	@Test
+	void test_AOTCacheArgumentAddedButIsDirectoryWithTrailingSlash() throws IOException {
+		Path location = tempDir.resolve(UUID.randomUUID() + ".aot");
+		Files.createDirectory(location);
+		
+		writeEclipseIni("-aotcache\n" + location + "/\n" + DEFAULT_ECLIPSE_INI_CONTENT);
+		startEclipseLauncher(List.of());
+		
+		Socket socket = server.accept();
+		
+		List<String> appArgs = new ArrayList<>();
+		analyzeLaunchedTestApp(socket, appArgs, null, EXIT_OK);
+		
+		assertFalse(appArgs.contains("-XX:AOTCache"));
+	}
+	
+	@Test
+	void test_AOTCacheArgumentAddedIfMissing() throws IOException, InterruptedException {
+		Path location = tempDir.resolve(UUID.randomUUID() + ".aot");
+		
+		writeEclipseIni("-aotcache\n" + location + "\n" + DEFAULT_ECLIPSE_INI_CONTENT);
+		Process p = startEclipseLauncher(List.of());
+		
+		Socket socket = server.accept();
+		
+		List<String> appArgs = new ArrayList<>();
+		analyzeLaunchedTestApp(socket, appArgs, null, EXIT_OK);
+		
+		assertTrue(appArgs.contains("-XX:AOTCacheOutput=" + location));
+		assertTrue(p.waitFor(5, TimeUnit.SECONDS));
+		// If the AOT archive is corrupted, it should still start
+		String stdout = new String(p.getInputStream().readAllBytes());
+		assertTrue(stdout.contains("AOTCache creation is complete: " + location), "stdout:\n" + stdout);
+	}
+	
+	@Test
+	void test_AOTCacheArgumentAddedValidArchivePresent() throws IOException, InterruptedException {
+		Path location = tempDir.resolve(UUID.randomUUID() + ".aot");
+		
+		writeEclipseIni("-aotcache\n" + location + "\n" + DEFAULT_ECLIPSE_INI_CONTENT);
+		Process p = startEclipseLauncher(List.of());
+		
+		Socket socket = server.accept();
+		
+		List<String> appArgs = new ArrayList<>();
+		analyzeLaunchedTestApp(socket, appArgs, null, EXIT_OK);
+		
+		// first run creates AOT archive
+		assertTrue(appArgs.contains("-XX:AOTCacheOutput=" + location));
+		assertTrue(p.waitFor(5, TimeUnit.SECONDS));
+		
+		assertTrue(Files.exists(location));
+		String stdout = new String(p.getInputStream().readAllBytes());
+		assertTrue(stdout.contains("AOTCache creation is complete: " + location), "stdout:\n" + stdout);
+		
+		p = startEclipseLauncher(List.of());
+		
+		socket = server.accept();
+		
+		appArgs.clear();
+		analyzeLaunchedTestApp(socket, appArgs, null, EXIT_OK);
+		
+		// second run uses AOT archive
+		assertTrue(appArgs.contains("-XX:AOTCache=" + location));
+		assertTrue(p.waitFor(5, TimeUnit.SECONDS));
+		stdout = new String(p.getInputStream().readAllBytes());
+		assertFalse(stdout.contains("[error  ][aot] An error has occurred while processing the AOT cache. Run with -Xlog:aot for details."), "stdout:\n" + stdout);
+	}
+	
 	private void analyzeLaunchedTestApp(Socket socket, List<String> appArgs, String restartArgs, int appExitCode)
 			throws IOException {
 		BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));

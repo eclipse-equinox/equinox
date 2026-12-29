@@ -254,6 +254,7 @@ static _TCHAR*  defaultAction = NULL;			/* default action for non '-' command li
 static _TCHAR*  iniFile       = NULL;			/* the launcher.ini file set if  --launcher.ini was specified */
 static _TCHAR*  gtkVersionString = NULL;        /* GTK+ version specified by --launcher.GTK_version */
 static _TCHAR*  protectMode   = NULL;			/* Process protectMode specified via -protect, to trigger the reading of eclipse.ini in the configuration (Mac specific currently) */
+static _TCHAR*  aotCacheArg   = NULL; 			/* Path to the JVM AOT cache */
 
 /* variables for ee options */
 static _TCHAR* eeExecutable = NULL;
@@ -305,7 +306,8 @@ static Option options[] = {
     { DEFAULTACTION,&defaultAction, 0,			2 },
     { WS,			&wsArg,			0,			2 },
     { GTK_VERSION,  &gtkVersionString, 0,       2 },
-	{ PROTECT,		&protectMode,	0,			2 } };
+	{ PROTECT,		&protectMode,	0,			2 },
+	{ AOT_CACHE,	&aotCacheArg,	0,			2 } };
 
 static int optionsSize = (sizeof(options) / sizeof(options[0]));
 
@@ -446,6 +448,35 @@ JNIEXPORT int run(int argc, _TCHAR* argv[], _TCHAR* vmArgs[])
 	return _run(argc, argv, vmArgs);
 }
 
+static void appendAOTArgIfApplicable(_TCHAR** vmArgs[]) {
+	_TCHAR* newCachePrefix = _T_ECLIPSE("-XX:AOTCacheOutput=");
+	_TCHAR* useCachePrefix = _T_ECLIPSE("-XX:AOTCache=");
+	
+	struct _stat stats;
+	
+	if (aotCacheArg == NULL || vmArgs == NULL || *vmArgs == NULL) {
+		return;
+	}
+	_TCHAR* aotCacheJVMArg = malloc(_tcslen(newCachePrefix) + _tcslen(aotCacheArg) * sizeof(_TCHAR *));
+	aotCacheJVMArg[0]='\0';
+	if (_tstat(aotCacheArg, &stats) == 0) { // exists
+		if (stats.st_mode & S_IFREG) { // is a file
+			_tcscpy(aotCacheJVMArg, useCachePrefix);
+			_tcscpy(aotCacheJVMArg + _tcslen(useCachePrefix), aotCacheArg);
+		} else {
+			return;
+		}
+	} else {
+		_tcscpy(aotCacheJVMArg, newCachePrefix);
+		_tcscpy(aotCacheJVMArg + _tcslen(newCachePrefix), aotCacheArg);
+	}
+	
+	_TCHAR* additionalArgs[] = {aotCacheJVMArg, NULL};
+	_TCHAR** newArgs = concatArgs(*vmArgs, additionalArgs);
+	free(*vmArgs);
+	*vmArgs = newArgs;
+}
+
 static void handleVMArgs(_TCHAR** vmArgs[]) {
 	_TCHAR** configFilesVMArgs = mergeConfigurationFilesVMArgs();
 	if (vmArgs == NULL) {
@@ -455,8 +486,11 @@ static void handleVMArgs(_TCHAR** vmArgs[]) {
 		 * this always allocates new memory */
 		mergeUserVMArgs(vmArgs, configFilesVMArgs);
 	}
+	
 	/* platform specific processing of vmargs */
 	processVMArgs(vmArgs);
+	
+	appendAOTArgIfApplicable(vmArgs);
 }
 
 static int _run(int argc, _TCHAR* argv[], _TCHAR* vmArgs[])
@@ -1170,7 +1204,6 @@ static void getVMCommand( int launchMode, int argc, _TCHAR* argv[], _TCHAR **vmA
     		(*progArgv)[ dst++ ] = *(reqVMarg[ src ]);
 
     (*progArgv)[ dst++ ] = NULL;
-
  }
 
  /* Format the JVM start command for error messages

@@ -211,6 +211,7 @@ public class Main {
 	private static final String WS = "-ws"; //$NON-NLS-1$
 	private static final String ARCH = "-arch"; //$NON-NLS-1$
 	private static final String STARTUP = "-startup"; //$NON-NLS-1$
+	private static final String AOT_CACHE = "-aotcache"; //$NON-NLS-1$
 
 	private static final String OSGI = "org.eclipse.osgi"; //$NON-NLS-1$
 	private static final String STARTER = "org.eclipse.core.runtime.adaptor.EclipseStarter"; //$NON-NLS-1$
@@ -256,6 +257,7 @@ public class Main {
 	private static final String PROP_OS = "osgi.os"; //$NON-NLS-1$
 	private static final String PROP_WS = "osgi.ws"; //$NON-NLS-1$
 	private static final String PROP_ARCH = "osgi.arch"; //$NON-NLS-1$
+	private static final String PROP_AOT_CACHE = "osgi.aot.cache.location"; //$NON-NLS-1$
 
 	private static final String PROP_EXITCODE = "eclipse.exitcode"; //$NON-NLS-1$
 	private static final String PROP_EXITDATA = "eclipse.exitdata"; //$NON-NLS-1$
@@ -1602,6 +1604,26 @@ public class Main {
 				});
 				case NL -> consumeParameter(args, arg -> { // look for the nl setting
 					System.setProperty(PROP_NL, arg);
+				});
+				case AOT_CACHE -> consumeParameter(args, arg -> {
+					Path location = Path.of(arg);
+					if (Files.exists(location)) {
+						String javaVMInfo = System.getProperty("java.vm.info", ""); //$NON-NLS-1$ //$NON-NLS-2$
+						if (javaVMInfo.contains("aot production")) { //$NON-NLS-1$
+							// AOT cache can be used successfully
+							System.setProperty(PROP_AOT_CACHE, arg);
+						} else if (!javaVMInfo.contains("aot")) { //$NON-NLS-1$
+							log("Using the AOT cache located at " + arg + " failed, it will be deleted"); //$NON-NLS-1$ //$NON-NLS-2$
+							try {
+								Files.delete(location);
+							} catch (IOException e) {
+								log("Cannot delete AOT cache: " + e.getMessage()); //$NON-NLS-1$
+								if (debug) {
+									e.printStackTrace();
+								}
+							}
+						}
+					}
 				});
 				default -> false;
 			};

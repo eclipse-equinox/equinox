@@ -38,6 +38,7 @@
 #define JAR                _T_ECLIPSE("-jar")
 #define PROTECT            _T_ECLIPSE("-protect")
 #define ROOT               _T_ECLIPSE("root")  /* the only level of protection we care now */
+#define AOT_CACHE          _T_ECLIPSE("-aotcache")
 
 #define OPENFILE           _T_ECLIPSE("--launcher.openFile")
 #define DEFAULTACTION      _T_ECLIPSE("--launcher.defaultAction")
