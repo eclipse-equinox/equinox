@@ -19,7 +19,7 @@
   </parent>
   <groupId>org.eclipse.platform</groupId>
   <artifactId>org.eclipse.equinox.security.macosx</artifactId>
-  <version>1.102.600-SNAPSHOT</version>
+  <version>1.103.0-SNAPSHOT</version>
   <packaging>eclipse-plugin</packaging>
 
   <properties>
