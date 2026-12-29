@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2008 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -17,6 +17,12 @@ import java.io.*;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 import org.eclipse.equinox.internal.security.auth.AuthPlugin;
 import org.eclipse.equinox.internal.security.auth.nls.SecAuthMessages;
 
@@ -40,6 +46,9 @@ public class StorageUtils {
 	 * Default name of the storage file
 	 */
 	private static final String PROPERTIES_FILENAME = ".eclipse/org.eclipse.equinox.security/secure_storage"; //$NON-NLS-1$
+
+	private static final Set<PosixFilePermission> OWNER_ONLY = Set.of(PosixFilePermission.OWNER_READ,
+			PosixFilePermission.OWNER_WRITE);
 
 	/**
 	 * Default locations: 1) user.home 2) Eclipse config location
@@ -73,6 +82,7 @@ public class StorageUtils {
 					parent.mkdirs();
 				}
 			}
+			restrictAccess(file);
 			return new FileOutputStream(file);
 		}
 		// note that code below does not work for File URLs - "by design" Java
@@ -81,6 +91,32 @@ public class StorageUtils {
 		URLConnection connection = url.openConnection();
 		connection.setDoOutput(true);
 		return connection.getOutputStream();
+	}
+
+	/**
+	 * Allows only the owner to read the storage file. This is done for new files
+	 * and for the file at the default location. Other existing files may be shared
+	 * on purpose.
+	 *
+	 * Does nothing on Windows, where files in the user profile are not readable for
+	 * other users by default.
+	 */
+	private static void restrictAccess(File file) {
+		Path path = file.toPath();
+		if (Files.getFileAttributeView(path, PosixFileAttributeView.class) == null) {
+			return;
+		}
+		try {
+			if (!file.exists()) {
+				Files.createFile(path, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+			} else if (file.equals(new File(getDefaultLocation().getPath()))
+					&& !Files.getPosixFilePermissions(path).equals(OWNER_ONLY)) {
+				Files.setPosixFilePermissions(path, OWNER_ONLY);
+			}
+		} catch (IOException | UnsupportedOperationException e) {
+			// not supported by the file system or not the owner: go on, opening the file
+			// reports real problems
+		}
 	}
 
 	public static InputStream getInputStream(URL url) throws IOException {
