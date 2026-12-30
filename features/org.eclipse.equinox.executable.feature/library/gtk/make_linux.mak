@@ -18,43 +18,32 @@
 include ../make_version.mak
 # Makefile for creating the GTK eclipse launcher program.
 
-# Can work on it's own or reached from build.sh.
-# Common invocations:
-# make -f make_linux.mak clean all
-# make -f make_linux.mak clean all install # Install as part of eclipse build.
-# make -f make_linux.mak clean all dev_build_install   # For development/testing of launcher, install into your development eclipse, see target below.
-
 # This makefile expects the utility "pkg-config" to be in the PATH.
 # This makefile expects the following environment variables be set. If they are not set, it will figure out reasonable defaults targeting linux build.
 # PROGRAM_OUTPUT  - the filename of the output executable
 # DEFAULT_OS      - the default value of the "-os" switch
 # DEFAULT_OS_ARCH - the default value of the "-arch" switch
 # DEFAULT_WS      - the default value of the "-ws" switch
-# JAVA_HOME       - JAVA_HOME for jni headers
+# JAVA_HOME       - the location of the JDK for JNI includes
 # M_ARCH & M_CFLAGS - architecture/cflags for gcc command (if relevant)
-# EXE_OUTPUT_DIR  - the location into which the executable is installed (only used in 'install' target)
-# LIB_OUTPUT_DIR  - the location into which the launcher library is installed (only used in 'install' target)
 
 # Environment Variables:
 DEFAULT_OS ?= $(shell uname -s | tr "[:upper:]" "[:lower:]")
 DEFAULT_WS ?= gtk
 DEFAULT_OS_ARCH ?= $(shell uname -m)
-JAVA_HOME ?= $(shell readlink -f /usr/bin/java | sed "s:jre/::" | sed "s:bin/java::")
 PROGRAM_OUTPUT ?= eclipse
-PROGRAM_LIBRARY = $(PROGRAM_OUTPUT)_$(LIB_VERSION).so
+PROGRAM_LIBRARY = eclipse_$(LIB_VERSION).so
 
-# Determine launch mode.
-ifeq ($(DEFAULT_OS_ARCH),x86_64)
-DEFAULT_JAVA ?= DEFAULT_JAVA_EXEC
+ifeq ($(M_ARCH),)
+ifeq ($(DEFAULT_OS_ARCH),ppc64le)
+M_ARCH = -m64
+endif
 endif
 
-CC ?= gcc
+# Determine launch mode.
+DEFAULT_JAVA ?= DEFAULT_JAVA_EXEC
 
-# Useful to figure out if there is any difference between running build.sh and make_linux directly.
-INFO_PROG=CC:$(CC)  PROGRAM_OUTPUT:$(PROGRAM_OUTPUT)  PROGRAM_LIBRARY:$(PROGRAM_LIBRARY) #
-INFO_ARCH=DEFAULT_OS:$(DEFAULT_OS)  DEFAULT_WS:$(DEFAULT_WS)  DEFAULT_OS_ARCH:$(DEFAULT_OS_ARCH)  M_ARCH:$(M_ARCH)  M_CFLAGS:$(M_CFLAGS) #
-INFO_JAVA=JAVA_HOME:$(JAVA_HOME)  DEFAULT_JAVA:$(DEFAULT_JAVA) #
-$(info Input info: $(INFO_PROG) $(INFO_ARCH) $(INFO_JAVA))
+CC ?= cc
 
 # Define the object modules to be compiled and flags.
 MAIN_OBJS = eclipseMain.o
@@ -62,7 +51,6 @@ COMMON_OBJS = eclipseConfig.o eclipseCommon.o eclipseGtkCommon.o eclipseGtkInit.
 DLL_OBJS	= eclipse.o eclipseGtk.o eclipseUtil.o eclipseJNI.o eclipseShm.o eclipseNix.o
 
 EXEC = $(PROGRAM_OUTPUT)
-# DLL == 'eclipse_XXXX.so'
 DLL = $(PROGRAM_LIBRARY)
 
 LIBS = -lpthread -ldl
@@ -82,7 +70,6 @@ CFLAGS = ${M_CFLAGS} ${M_ARCH} -g -s \
 	-DDEFAULT_WS="\"$(DEFAULT_WS)\"" \
 	-D$(DEFAULT_JAVA) \
 	$(GTK_LIBS) \
-	-I. \
 	-I.. \
 	-I$(JAVA_HOME)/include -I$(JAVA_HOME)/include/linux \
 	$(GTK_CFLAGS)
@@ -154,17 +141,3 @@ else
 # upper bounds for them too.
 checklibs: all
 endif
-
-
-install: all
-	$(info Install into: EXE_OUTPUT_DIR:$(EXE_OUTPUT_DIR) LIB_OUTPUT_DIR:$(LIB_OUTPUT_DIR))
-	mkdir -p $(EXE_OUTPUT_DIR)
-	mv $(EXEC) $(EXE_OUTPUT_DIR)
-	mkdir -p $(LIB_OUTPUT_DIR)
-	rm -f $(LIB_OUTPUT_DIR)/eclipse_*.so
-	mv $(DLL) $(LIB_OUTPUT_DIR)
-	rm -f $(MAIN_OBJS) $(COMMON_OBJS) $(DLL_OBJS)
-
-clean:
-	$(info Clean up:)
-	rm -f $(EXEC) $(DLL) $(MAIN_OBJS) $(COMMON_OBJS) $(DLL_OBJS)
