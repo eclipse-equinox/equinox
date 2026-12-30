@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2005, 2022 IBM Corporation and others.
+ * Copyright (c) 2005, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -20,6 +20,7 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
+import java.security.PublicKey;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.util.ArrayList;
@@ -81,6 +82,11 @@ public class KeyStoreTrustEngineTest extends TestCase {
 				@Override
 				public void runTest() {
 					testFindTrustAnchor8();
+				}
+			}, new KeyStoreTrustEngineTest("findTrustAnchor negative test: chain without X.509 certificates") { //$NON-NLS-1$
+				@Override
+				public void runTest() {
+					testFindTrustAnchor9();
 				}
 			},
 			/* addTrustAnchor tests */
@@ -348,6 +354,49 @@ public class KeyStoreTrustEngineTest extends TestCase {
 			fail("Did not throw IllegalArgumentException on NULL certificate"); //$NON-NLS-1$
 		} catch (Throwable t) {
 			assertTrue("Incorrect exception thrown on NULL certificate", t instanceof IllegalArgumentException); //$NON-NLS-1$
+		}
+	}
+
+	// findTrustAnchor negative test: chain without X.509 certificates
+	public void testFindTrustAnchor9() {
+		try {
+			Certificate cert = engine.findTrustAnchor(new Certificate[] { new OtherCertificate(), new OtherCertificate() });
+			assertNull("Incorrectly returned a certificate for a chain without X.509 certificates", cert); //$NON-NLS-1$
+		} catch (Throwable t) {
+			fail("Unexpected exception testing a chain without X.509 certificates: " + t.getMessage()); //$NON-NLS-1$
+		}
+	}
+
+	private static class OtherCertificate extends Certificate {
+		private static final long serialVersionUID = 1L;
+
+		OtherCertificate() {
+			super("other"); //$NON-NLS-1$
+		}
+
+		@Override
+		public byte[] getEncoded() {
+			return new byte[0];
+		}
+
+		@Override
+		public void verify(PublicKey key) {
+			// nothing to verify
+		}
+
+		@Override
+		public void verify(PublicKey key, String sigProvider) {
+			// nothing to verify
+		}
+
+		@Override
+		public String toString() {
+			return "other certificate"; //$NON-NLS-1$
+		}
+
+		@Override
+		public PublicKey getPublicKey() {
+			return null;
 		}
 	}
 

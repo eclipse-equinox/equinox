@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2022 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -165,6 +165,79 @@ public class SignedBundleTest {
 		} finally {
 			testBundle.uninstall();
 			getTrustEngine().removeTrustAnchor("ca1_leafa");
+		}
+	}
+
+	// SignedContent positive test: signed with a code signing certificate from a
+	// trusted CA
+	@Test
+	public void testSignedWithCodeSigningCertificate() throws Exception {
+		assertTrue(isTrustedWithRoot("signed_code_cert"), "Signer is not trusted");
+	}
+
+	// SignedContent positive test: the root certificate has no extensions (X.509 v1)
+	@Test
+	public void testSignedWithOldRootCertificate() throws Exception {
+		assertTrue(isTrustedWithRoot("signed_old_root"), "Signer is not trusted");
+	}
+
+	// SignedContent negative test: signed with a TLS server certificate from a
+	// trusted CA
+	@Test
+	public void testSignedWithServerCertificate() throws Exception {
+		assertFalse(isTrustedWithRoot("signed_tls_cert"), "Signer is trusted");
+	}
+
+	// SignedContent negative test: the issuer of the signer certificate is not a CA
+	@Test
+	public void testSignedWithIssuerThatIsNoCA() throws Exception {
+		assertFalse(isTrustedWithRoot("signed_issuer_no_ca"), "Signer is trusted");
+	}
+
+	// SignedContent negative test: the key usage of the CA does not allow it to sign certificates
+	@Test
+	public void testSignedWithIssuerWithoutCertSign() throws Exception {
+		assertFalse(isTrustedWithRoot("signed_issuer_no_cert_sign"), "Signer is trusted");
+	}
+
+	// SignedContent negative test: a CA with the path length 0 has issued a CA
+	@Test
+	public void testSignedWithTooLongPath() throws Exception {
+		assertFalse(isTrustedWithRoot("signed_path_length"), "Signer is trusted");
+	}
+
+	// SignedContent positive test: time stamp signed with a time stamping certificate
+	@Test
+	public void testTimeStampWithTimeStampingCertificate() throws Exception {
+		SignedContent content = getContentWithTrustedRoot("signed_tsa_time_cert");
+		SignerInfo signer = content.getSignerInfos()[0];
+		assertTrue(signer.isTrusted(), "Signer is not trusted");
+		assertTrue(content.getTSASignerInfo(signer).isTrusted(), "TSA is not trusted");
+	}
+
+	// SignedContent negative test: time stamp signed with a code signing certificate
+	@Test
+	public void testTimeStampWithCodeSigningCertificate() throws Exception {
+		SignedContent content = getContentWithTrustedRoot("signed_tsa_code_cert");
+		SignerInfo signer = content.getSignerInfos()[0];
+		assertTrue(signer.isTrusted(), "Signer is not trusted");
+		assertFalse(content.getTSASignerInfo(signer).isTrusted(), "TSA is trusted");
+	}
+
+	private static boolean isTrustedWithRoot(String jarName) throws Exception {
+		return getContentWithTrustedRoot(jarName).getSignerInfos()[0].isTrusted();
+	}
+
+	private static SignedContent getContentWithTrustedRoot(String jarName) throws Exception {
+		File jar = getEntryFile(getTestJarPath(jarName));
+		SignerInfo signer = getSignedContentFactory().getSignedContent(jar).getSignerInfos()[0];
+		assertFalse(signer.isTrusted(), "Signer is trusted without the root certificate");
+		Certificate[] chain = signer.getCertificateChain();
+		getTrustEngine().addTrustAnchor(chain[chain.length - 1], "test_root");
+		try {
+			return getSignedContentFactory().getSignedContent(jar);
+		} finally {
+			getTrustEngine().removeTrustAnchor("test_root");
 		}
 	}
 

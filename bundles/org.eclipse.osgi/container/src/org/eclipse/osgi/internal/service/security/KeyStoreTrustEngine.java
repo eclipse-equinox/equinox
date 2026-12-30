@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2007, 2016 IBM Corporation and others.
+ * Copyright (c) 2007, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -48,6 +48,9 @@ import org.eclipse.osgi.util.NLS;
 // 6. 'friendly-name' generator
 // 7. Listeners for change events
 public class KeyStoreTrustEngine extends TrustEngine {
+
+	/** Index of keyCertSign in {@link X509Certificate#getKeyUsage()} */
+	private static final int KEY_CERT_SIGN = 5;
 
 	private KeyStore keyStore;
 
@@ -136,6 +139,8 @@ public class KeyStoreTrustEngine extends TrustEngine {
 		try {
 			Certificate rootCert = null;
 			KeyStore store = getKeyStore();
+			// number of intermediate certificates below the next issuer
+			int intermediates = 0;
 			for (int i = 0; i < certChain.length; i++) {
 				if (certChain[i] instanceof X509Certificate) {
 					if (i == certChain.length - 1) {
@@ -171,6 +176,18 @@ public class KeyStoreTrustEngine extends TrustEngine {
 							&& certChain[i - 1] instanceof X509Certificate)
 						return findAlternativeRoot((X509Certificate) certChain[i - 1], store);
 				}
+				if (i < certChain.length - 1 && certChain[i] instanceof X509Certificate) {
+					X509Certificate issuer = (X509Certificate) certChain[i + 1];
+					boolean selfIssued = issuer.getSubjectX500Principal().equals(issuer.getIssuerX500Principal());
+					// A self-signed certificate at the end is only trusted if it is in the key store.
+					// No check here, because old root certificates often have no extensions.
+					if (!selfIssued || i + 1 < certChain.length - 1) {
+						checkIssuer(issuer, intermediates, store);
+					}
+					if (!selfIssued) {
+						intermediates++;
+					}
+				}
 			}
 		} catch (KeyStoreException e) {
 			throw new IOException(e.getMessage(), e);
@@ -181,6 +198,26 @@ public class KeyStoreTrustEngine extends TrustEngine {
 			return null;
 		}
 		return null;
+	}
+
+	/**
+	 * Checks that a certificate of the chain is allowed to issue other certificates
+	 * (RFC 5280, sections 4.2.1.3 and 4.2.1.9), unless it is in the key store itself.
+	 */
+	private void checkIssuer(X509Certificate issuer, int intermediates, KeyStore store)
+			throws KeyStoreException, CertificateException {
+		boolean[] keyUsage = issuer.getKeyUsage();
+		// getBasicConstraints() is the maximum path length, or -1 if this is not a CA
+		if (issuer.getBasicConstraints() >= intermediates && (keyUsage == null || keyUsage[KEY_CERT_SIGN])) {
+			return;
+		}
+		synchronized (store) {
+			if (store.getCertificateAlias(issuer) != null) {
+				return;
+			}
+		}
+		throw new CertificateException(
+				NLS.bind(SignedContentMessages.Default_Trust_Not_An_Issuer, issuer.getSubjectX500Principal()));
 	}
 
 	private Certificate findAlternativeRoot(X509Certificate cert, KeyStore store)
