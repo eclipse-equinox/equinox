@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2006, 2016 IBM Corporation and others.
+ * Copyright (c) 2006, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials
  * are made available under the terms of the Eclipse Public License 2.0
@@ -25,6 +25,8 @@ import java.security.NoSuchProviderException;
 import java.security.SignatureException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
+import java.security.cert.CertificateParsingException;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Dictionary;
 import java.util.Hashtable;
@@ -194,6 +196,24 @@ public class SignedBundleHook implements ActivatorHookFactory, HookConfigurator,
 		container.getLogServices().log(EquinoxContainer.NAME, severity, msg, t);
 	}
 
+	/**
+	 * Checks that a certificate can be used for the given purpose (RFC 5280, section
+	 * 4.2.1.12), for example that it is not a certificate for TLS servers.
+	 */
+	private boolean hasExtendedKeyUsage(Certificate cert, String extendedKeyUsage) {
+		if (!(cert instanceof X509Certificate)) {
+			return true;
+		}
+		try {
+			List<String> usages = ((X509Certificate) cert).getExtendedKeyUsage();
+			return usages == null || usages.contains(extendedKeyUsage)
+					|| usages.contains(SignedContentConstants.ANY_EXTENDED_KEY_USAGE);
+		} catch (CertificateParsingException e) {
+			log("Invalid extended key usage", FrameworkLogEntry.WARNING, e); //$NON-NLS-1$
+			return false;
+		}
+	}
+
 	private TrustEngine[] getTrustEngines() {
 		// find all the trust engines available
 		if (context == null)
@@ -265,18 +285,21 @@ public class SignedBundleHook implements ActivatorHookFactory, HookConfigurator,
 					engines = getTrustEngines();
 				// check trust of singer certs
 				Certificate[] signerCerts = signer.getCertificateChain();
-				((BaseSignerInfo) signer).setTrustAnchor(findTrustAnchor(signerCerts, engines, supportFlags));
+				((BaseSignerInfo) signer).setTrustAnchor(
+						findTrustAnchor(signerCerts, engines, supportFlags, SignedContentConstants.CODE_SIGNING));
 				// if signer has a tsa check trust of tsa certs
 				SignerInfo tsaSignerInfo = trustedContent.getTSASignerInfo(signer);
 				if (tsaSignerInfo != null) {
 					Certificate[] tsaCerts = tsaSignerInfo.getCertificateChain();
-					((BaseSignerInfo) tsaSignerInfo).setTrustAnchor(findTrustAnchor(tsaCerts, engines, supportFlags));
+					((BaseSignerInfo) tsaSignerInfo).setTrustAnchor(
+							findTrustAnchor(tsaCerts, engines, supportFlags, SignedContentConstants.TIME_STAMPING));
 				}
 			}
 		}
 	}
 
-	private Certificate findTrustAnchor(Certificate[] certs, TrustEngine[] engines, int supportFlags) {
+	private Certificate findTrustAnchor(Certificate[] certs, TrustEngine[] engines, int supportFlags,
+			String extendedKeyUsage) {
 		if ((supportFlags & EquinoxConfiguration.SIGNED_CONTENT_VERIFY_TRUST) == 0)
 			// we are not searching the engines; in this case we just assume the root cert
 			// is trusted
@@ -284,8 +307,8 @@ public class SignedBundleHook implements ActivatorHookFactory, HookConfigurator,
 		for (TrustEngine engine : engines) {
 			try {
 				Certificate anchor = engine.findTrustAnchor(certs);
-				if (anchor != null)
-					// found an anchor
+				// found an anchor. A certificate that is in the key store itself can be used for everything
+				if (anchor != null && (anchor.equals(certs[0]) || hasExtendedKeyUsage(certs[0], extendedKeyUsage)))
 					return anchor;
 			} catch (IOException e) {
 				// log the exception and continue

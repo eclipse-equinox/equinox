@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2006, 2019 IBM Corporation and others.
+ * Copyright (c) 2006, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License 2.0 which accompanies this distribution,
@@ -67,5 +67,10 @@ public interface SignedContentConstants {
 	public static final int TIMESTAMP_OID[] = { 1, 2, 840, 113549, 1, 9, 16, 2, 14 };
 	public static final int TIMESTAMP_TST_OID[] = { 1, 2, 840, 113549, 1, 9, 16, 1, 4 };
 	public static final int SIGNING_TIME[] = { 1, 2, 840, 113549, 1, 9, 5 };
+
+	// extended key usages (RFC 5280, section 4.2.1.12)
+	public static final String ANY_EXTENDED_KEY_USAGE = "2.5.29.37.0"; //$NON-NLS-1$
+	public static final String CODE_SIGNING = "1.3.6.1.5.5.7.3.3"; //$NON-NLS-1$
+	public static final String TIME_STAMPING = "1.3.6.1.5.5.7.3.8"; //$NON-NLS-1$
 
 }
