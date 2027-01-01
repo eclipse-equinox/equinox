@@ -46,7 +46,11 @@ public class JavaEncryption {
 
 	static private ILock lock = Job.getJobManager().newLock();
 
-	static private final int SALT_ITERATIONS = 10;
+	/**
+	 * Iteration count for new entries, as recommended by the OWASP Password Storage
+	 * Cheat Sheet for the PBKDF2-HMAC-SHA512 of the default cipher.
+	 */
+	static private final int ITERATIONS = 220_000;
 
 	private String keyFactoryAlgorithm = null;
 	private String cipherAlgorithm = null;
@@ -134,10 +138,11 @@ public class JavaEncryption {
 
 	public CryptoData encrypt(PasswordExt passwordExt, byte[] clearText) throws StorageException {
 		init();
-		return internalEncrypt(passwordExt, clearText);
+		return internalEncrypt(passwordExt, clearText, ITERATIONS);
 	}
 
-	private CryptoData internalEncrypt(PasswordExt passwordExt, byte[] clearText) throws StorageException {
+	private CryptoData internalEncrypt(PasswordExt passwordExt, byte[] clearText, int iterations)
+			throws StorageException {
 		try {
 			SecretKeyFactory keyFactory = SecretKeyFactory.getInstance(keyFactoryAlgorithm);
 			SecretKey key = keyFactory.generateSecret(passwordExt.getPassword());
@@ -145,7 +150,7 @@ public class JavaEncryption {
 			byte[] salt = new byte[8];
 			SecureRandom random = new SecureRandom();
 			random.nextBytes(salt);
-			PBEParameterSpec entropy = new PBEParameterSpec(salt, SALT_ITERATIONS);
+			PBEParameterSpec entropy = new PBEParameterSpec(salt, iterations);
 
 			Cipher c = Cipher.getInstance(cipherAlgorithm);
 			c.init(Cipher.ENCRYPT_MODE, key, entropy);
@@ -163,7 +168,7 @@ public class JavaEncryption {
 			}
 
 			byte[] result = c.doFinal(clearText);
-			return new CryptoData(passwordExt.getModuleID(), salt, result, iv);
+			return new CryptoData(passwordExt.getModuleID(), salt, result, iv, iterations);
 		} catch (InvalidKeyException | InvalidAlgorithmParameterException | IllegalBlockSizeException
 				| BadPaddingException e) {
 			handle(e, StorageException.ENCRYPTION_ERROR);
@@ -193,9 +198,9 @@ public class JavaEncryption {
 
 			PBEParameterSpec entropy = null;
 			if (ivParamSpec != null) {
-				entropy = new PBEParameterSpec(encryptedData.getSalt(), SALT_ITERATIONS, ivParamSpec);
+				entropy = new PBEParameterSpec(encryptedData.getSalt(), encryptedData.getIterations(), ivParamSpec);
 			} else {
-				entropy = new PBEParameterSpec(encryptedData.getSalt(), SALT_ITERATIONS);
+				entropy = new PBEParameterSpec(encryptedData.getSalt(), encryptedData.getIterations());
 			}
 
 			Cipher c = Cipher.getInstance(cipherAlgorithm);
@@ -295,7 +300,9 @@ public class JavaEncryption {
 		try {
 			cipherAlgorithm = testCipher;
 			keyFactoryAlgorithm = testKeyFactory;
-			CryptoData encrypted = internalEncrypt(samplePassword, StorageUtils.getBytes(sampleText));
+			// only checks that the algorithms work, for which a few iterations are enough
+			CryptoData encrypted = internalEncrypt(samplePassword, StorageUtils.getBytes(sampleText),
+					CryptoData.LEGACY_ITERATIONS);
 			byte[] roundtripBytes = internalDecrypt(samplePassword, encrypted);
 			String result = StorageUtils.getString(roundtripBytes);
 			return sampleText.equals(result);

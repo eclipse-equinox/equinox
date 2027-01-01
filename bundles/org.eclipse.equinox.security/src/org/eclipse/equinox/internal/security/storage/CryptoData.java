@@ -29,16 +29,33 @@ public class CryptoData {
 	static private final char SALT_SEPARATOR = ',';
 	static private final char IV_SEPARATOR = ';';
 
+	/**
+	 * Separates the iteration count from the rest; this must not be a valid Base64
+	 * character.
+	 */
+	static private final char ITERATIONS_SEPARATOR = ':';
+
+	/**
+	 * Iteration count of the entries that don't specify one.
+	 */
+	static final int LEGACY_ITERATIONS = 10;
+
 	final private String moduleID;
 	final private byte[] salt;
 	final private byte[] iv;
 	final private byte[] encryptedData;
+	final private int iterations;
 
 	public CryptoData(String moduleID, byte[] salt, byte[] data, byte[] iv) {
+		this(moduleID, salt, data, iv, LEGACY_ITERATIONS);
+	}
+
+	public CryptoData(String moduleID, byte[] salt, byte[] data, byte[] iv, int iterations) {
 		this.moduleID = moduleID;
 		this.salt = salt;
 		this.encryptedData = data;
 		this.iv = iv;
+		this.iterations = iterations;
 	}
 
 	public String getModuleID() {
@@ -57,6 +74,13 @@ public class CryptoData {
 		return iv;
 	}
 
+	/**
+	 * @return how many iterations derive the key from the password and the salt
+	 */
+	public int getIterations() {
+		return iterations;
+	}
+
 	public CryptoData(String data) throws StorageException {
 		// separate moduleID
 		int pos = data.indexOf(MODULE_ID_SEPARATOR);
@@ -69,6 +93,15 @@ public class CryptoData {
 		} else {
 			moduleID = data.substring(0, pos);
 			encrypted = data.substring(pos + 1);
+		}
+
+		// separate iteration count
+		int iterationsPos = encrypted.indexOf(ITERATIONS_SEPARATOR);
+		if (iterationsPos != -1) {
+			iterations = parseIterations(encrypted.substring(0, iterationsPos));
+			encrypted = encrypted.substring(iterationsPos + 1);
+		} else {
+			iterations = LEGACY_ITERATIONS;
 		}
 
 		// separate IV
@@ -93,6 +126,18 @@ public class CryptoData {
 		}
 	}
 
+	private static int parseIterations(String value) throws StorageException {
+		try {
+			int iterations = Integer.parseInt(value);
+			if (iterations > 0) {
+				return iterations;
+			}
+		} catch (NumberFormatException e) {
+			// reported below
+		}
+		throw new StorageException(StorageException.DECRYPTION_ERROR, SecAuthMessages.invalidEntryFormat);
+	}
+
 	private static byte[] decode(String encoded) throws StorageException {
 		try {
 			return Base64.getMimeDecoder().decode(encoded);
@@ -105,6 +150,9 @@ public class CryptoData {
 	public String toString() {
 		StringBuilder encryptedText = (moduleID == null) ? new StringBuilder() : new StringBuilder(moduleID);
 		encryptedText.append(MODULE_ID_SEPARATOR);
+		if (iterations != LEGACY_ITERATIONS) {
+			encryptedText.append(iterations).append(ITERATIONS_SEPARATOR);
+		}
 		if (iv != null) {
 			encryptedText.append(Base64.getEncoder().encodeToString(iv));
 		}

@@ -24,8 +24,8 @@ import org.junit.platform.suite.api.Suite;
  * and fail. As such this tests should be run in a headless mode.
  */
 @Suite
-@SelectClasses({ Base64Test.class, DetectPBECiphersTest.class, SlashEncodeTest.class, DefaultPreferencesTest.class,
-		DynamicPreferencesTest.class, ObsoletesTest.class, NativeSecurePreferencesTest.class,
+@SelectClasses({ Base64Test.class, DetectPBECiphersTest.class, EncryptionIterationsTest.class, SlashEncodeTest.class,
+		DefaultPreferencesTest.class, DynamicPreferencesTest.class, ObsoletesTest.class, NativeSecurePreferencesTest.class,
 		ReEncrypterTest.class })
 public class AllSecurityTests {
 	// see @SelectClasses
